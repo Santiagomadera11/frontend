@@ -30,6 +30,9 @@ export const purchaseService = {
       notas: purchase.notas || null,
       observaciones: purchase.observaciones || null,
       fechaEntrega: purchase.fechaEntrega || null,
+      numeroFactura: purchase.numeroFactura || null,
+      fechaVencimientoFactura: purchase.fechaVencimientoFactura || null,
+      fechaPago: purchase.fechaPago || null,
       detalles: (purchase.detalles || purchase.productos || []).map(p => ({
         productoId: p.productoId || p.id,
         cantidad: p.cantidad,
@@ -48,9 +51,13 @@ export const purchaseService = {
       id: purchase.id,
       proveedorId: purchase.proveedorId,
       estadoId: purchase.estadoId,
+      porcentajeIva: purchase.porcentajeIva ?? null,
       notas: purchase.notas || null,
       observaciones: purchase.observaciones || null,
       fechaEntrega: purchase.fechaEntrega || null,
+      numeroFactura: purchase.numeroFactura || null,
+      fechaVencimientoFactura: purchase.fechaVencimientoFactura || null,
+      fechaPago: purchase.fechaPago || null,
       detalles: (purchase.detalles || []).map(p => ({
         productoId: p.productoId || p.id,
         cantidad: p.cantidad,
@@ -66,6 +73,12 @@ export const purchaseService = {
 
   changeStatus: async (id, estadoId) => {
     const res = await apiClient.patch(`${ENDPOINT}/${id}/estado`, estadoId);
+    notifyChange();
+    return res.data;
+  },
+
+  updateInvoice: async (id, factura) => {
+    const res = await apiClient.patch(`${ENDPOINT}/${id}/factura`, factura);
     notifyChange();
     return res.data;
   },

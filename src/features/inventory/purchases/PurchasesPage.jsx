@@ -4,9 +4,12 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus, Search, Eye, Edit, Trash2,
   Filter, ShoppingBag,
-  CheckCircle, X
+  CheckCircle, X, Receipt
 } from "lucide-react";
 import PurchaseModal from "./components/PurchaseFormModal";
+import { InvoiceSummaryCards } from "./components/InvoiceSummaryCards";
+import { InvoiceModal } from "./components/InvoiceModal";
+import { formatISODate, getInvoiceStatus, matchesInvoiceFilter } from "./utils/invoiceStatus";
 import { purchaseService } from "./services/purchaseService";
 import { ToastNotification } from "../../../shared/ui/ToastNotification";
 import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
@@ -27,6 +30,8 @@ export const PurchasesPage = () => {
   const [selectedPurchase, setSelectedPurchase] = useState(null);
   const [modalMode, setModalMode] = useState("create");
   const [dateFilter, setDateFilter] = useState("");
+  const [invoiceFilter, setInvoiceFilter] = useState(null);
+  const [purchaseToInvoice, setPurchaseToInvoice] = useState(null);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [purchaseToChangeStatus, setPurchaseToChangeStatus] = useState(null);
   const [notification, setNotification] = useState(null);
@@ -91,11 +96,12 @@ export const PurchasesPage = () => {
     const texto = searchTerm.toLowerCase();
     const matchText =
       (c.proveedorNombre || "").toLowerCase().includes(texto) ||
-      (c.numeroCompra || "").toLowerCase().includes(texto);
+      (c.numeroCompra || "").toLowerCase().includes(texto) ||
+      (c.numeroFactura || "").toLowerCase().includes(texto);
     const matchStatus = statusFilter === "Todos" ||
       (c.estadoNombre || "").toLowerCase() === statusFilter.toLowerCase();
     const matchDate = !dateFilter || (c.fechaCompra || "").startsWith(dateFilter);
-    return matchText && matchStatus && matchDate;
+    return matchText && matchStatus && matchDate && matchesInvoiceFilter(c, invoiceFilter);
   });
 
   const indexOfLast = currentPage * itemsPerPage;
@@ -111,6 +117,24 @@ export const PurchasesPage = () => {
     if (lower === "en camino") return <span className={`${baseClass} bg-yellow-50 text-yellow-700 border-yellow-200`}>En Camino</span>;
     if (lower === "cancelada") return <span className={`${baseClass} bg-red-50 text-red-700 border-red-200`}>Cancelada</span>;
     return <span className={`${baseClass} bg-gray-50 text-gray-700 border-gray-200`}>{estado}</span>;
+  };
+
+  const getInvoiceBadge = (compra) => {
+    const baseClass = "px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap";
+    const vence = formatISODate(compra.fechaVencimientoFactura);
+    switch (getInvoiceStatus(compra)) {
+      case "pagada": return <span className={`${baseClass} bg-emerald-50 text-emerald-700 border-emerald-200`}>Pagada</span>;
+      case "vencida": return <span className={`${baseClass} bg-red-50 text-red-700 border-red-200`}>Vencida {vence}</span>;
+      case "porVencer": return <span className={`${baseClass} bg-amber-50 text-amber-700 border-amber-200`}>Vence {vence}</span>;
+      case "alDia": return <span className={`${baseClass} bg-gray-50 text-gray-700 border-gray-200`}>Vence {vence}</span>;
+      default: return <span className="text-xs text-gray-300">-</span>;
+    }
+  };
+
+  const handleSaveInvoice = async (factura) => {
+    await purchaseService.updateInvoice(purchaseToInvoice.id, factura);
+    setPurchaseToInvoice(null);
+    setNotification({ message: "Factura actualizada correctamente", type: "success" });
   };
 
   const handleSave = async (data) => {
@@ -193,6 +217,11 @@ export const PurchasesPage = () => {
         )}
       </div>
 
+      <div className="mb-3 flex-shrink-0">
+        <InvoiceSummaryCards compras={compras} activeFilter={invoiceFilter}
+          onSelect={(filter) => { setInvoiceFilter(filter); setCurrentPage(1); }} />
+      </div>
+
       <div className="flex gap-3 mb-3 flex-shrink-0">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
@@ -218,16 +247,16 @@ export const PurchasesPage = () => {
           <table className="w-full text-left border-collapse">
             <thead className={`${theme.main} text-white sticky top-0 z-10`}>
               <tr>
-                {["#", "Proveedor", "Fecha", "Total", "Items", "Estado", "Acciones"].map(h => (
+                {["#", "Proveedor", "Fecha", "Total", "Items", "Estado", "Factura", "Acciones"].map(h => (
                   <th key={h} className="py-2 px-3 text-[10px] font-bold uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {loading ? (
-                <tr><td colSpan={7} className="py-8 text-center text-gray-400 text-xs">Cargando compras...</td></tr>
+                <tr><td colSpan={8} className="py-8 text-center text-gray-400 text-xs">Cargando compras...</td></tr>
               ) : currentItems.length === 0 ? (
-                <tr><td colSpan={7} className="py-8 text-center text-gray-400 text-xs">No se encontraron compras.</td></tr>
+                <tr><td colSpan={8} className="py-8 text-center text-gray-400 text-xs">No se encontraron compras.</td></tr>
               ) : (
                 currentItems.map((compra) => (
                   <tr key={compra.id} className="hover:bg-gray-50 transition-colors">
@@ -251,6 +280,10 @@ export const PurchasesPage = () => {
                     </td>
                     <td className="py-1.5 px-3 text-center">{getStatusBadge(compra.estadoNombre)}</td>
                     <td className="py-1.5 px-3">
+                      {getInvoiceBadge(compra)}
+                      {compra.numeroFactura && <p className="text-[10px] text-gray-400 mt-0.5">{compra.numeroFactura}</p>}
+                    </td>
+                    <td className="py-1.5 px-3">
                       <div className="flex items-center justify-center gap-1.5">
                         <button onClick={() => { setSelectedPurchase(compra); setModalMode("view"); setIsModalOpen(true); }}
                           className="p-1.5 rounded-md text-blue-600 hover:bg-blue-50 transition-colors" title="Ver detalle">
@@ -260,6 +293,12 @@ export const PurchasesPage = () => {
                           <button onClick={() => { setPurchaseToChangeStatus(compra); setIsStatusModalOpen(true); }}
                             className="p-1.5 rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors" title="Cambiar estado">
                             <CheckCircle size={16} />
+                          </button>
+                        )}
+                        {canEdit && compra.estadoNombre?.toLowerCase() !== "cancelada" && (
+                          <button onClick={() => setPurchaseToInvoice(compra)}
+                            className="p-1.5 rounded-md text-purple-600 hover:bg-purple-50 transition-colors" title="Factura / registrar pago">
+                            <Receipt size={16} />
                           </button>
                         )}
                         {canEdit && compra.estadoNombre?.toLowerCase() !== "recibida" && (
@@ -296,6 +335,11 @@ export const PurchasesPage = () => {
       <PurchaseModal isOpen={isModalOpen}
         onClose={() => { setIsModalOpen(false); setSelectedPurchase(null); setModalMode("create"); }}
         initialData={selectedPurchase} mode={modalMode} onSave={handleSave} onDelete={setShowDeleteConfirm} />
+
+      {purchaseToInvoice && (
+        <InvoiceModal compra={purchaseToInvoice} theme={theme}
+          onClose={() => setPurchaseToInvoice(null)} onSave={handleSaveInvoice} />
+      )}
 
       {isStatusModalOpen && purchaseToChangeStatus && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
