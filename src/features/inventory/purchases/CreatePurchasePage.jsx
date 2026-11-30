@@ -5,9 +5,14 @@ import { ArrowLeft, Search, Plus, Trash2, Package, AlertCircle, Truck } from "lu
 import { productService } from "../products/services/productService";
 import { providerService } from "../providers/services/providerService";
 import { purchaseService } from "./services/purchaseService";
+import { InvoiceSummaryCards } from "./components/InvoiceSummaryCards";
+import { todayISO } from "./utils/invoiceStatus";
 import { ToastNotification } from "../../../shared/ui/ToastNotification";
 
-const emptyForm = { proveedorId: "", fechaEntrega: "", notas: "", porcentajeIva: 19 };
+const emptyForm = {
+  proveedorId: "", fechaEntrega: "", notas: "", porcentajeIva: 19,
+  numeroFactura: "", pagada: false, fechaVencimientoFactura: "", fechaPago: "",
+};
 
 const fmt = (v) => `$ ${Number(v || 0).toLocaleString("es-CO")}`;
 
@@ -28,6 +33,8 @@ export const CreatePurchasePage = () => {
   const [formData, setFormData] = useState(emptyForm);
   const [products, setProducts] = useState([]);
   const [providers, setProviders] = useState([]);
+  const [compras, setCompras] = useState([]);
+  const [comprasLoaded, setComprasLoaded] = useState(false);
   const [purchaseItems, setPurchaseItems] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState("");
   const [productCost, setProductCost] = useState("");
@@ -55,6 +62,9 @@ export const CreatePurchasePage = () => {
       }
     };
     loadData();
+    purchaseService.getAll()
+      .then((data) => { setCompras(Array.isArray(data) ? data : []); setComprasLoaded(true); })
+      .catch(() => setNotification({ message: "No se pudo cargar el resumen de facturas", type: "error" }));
   }, []);
 
   useEffect(() => {
@@ -68,6 +78,10 @@ export const CreatePurchasePage = () => {
           fechaEntrega: full.fechaEntrega ? full.fechaEntrega.split("T")[0] : "",
           notas: full.notas || "",
           porcentajeIva: full.porcentajeIva ?? 19,
+          numeroFactura: full.numeroFactura || "",
+          pagada: !!full.fechaPago,
+          fechaVencimientoFactura: full.fechaVencimientoFactura || "",
+          fechaPago: full.fechaPago || "",
         });
         const detalles = full.detalles || full.items || full.productos || [];
         setPurchaseItems(detalles.map((d) => ({
@@ -148,6 +162,7 @@ export const CreatePurchasePage = () => {
     setFormErrorMsg("");
     if (purchaseItems.length === 0) { setFormErrorMsg("Agrega al menos un producto a la compra."); return; }
     if (!formData.proveedorId) { setFormErrorMsg("Selecciona un proveedor."); return; }
+    if (!formData.pagada && !formData.fechaVencimientoFactura) { setFormErrorMsg("Ingresa la fecha de vencimiento de la factura o márcala como pagada."); return; }
 
     setLoading(true);
     try {
@@ -157,6 +172,9 @@ export const CreatePurchasePage = () => {
         porcentajeIva: Number(formData.porcentajeIva) || 0,
         notas: formData.notas || null,
         fechaEntrega: formData.fechaEntrega || null,
+        numeroFactura: formData.numeroFactura.trim() || null,
+        fechaVencimientoFactura: formData.fechaVencimientoFactura || null,
+        fechaPago: formData.pagada ? formData.fechaPago || todayISO() : null,
         detalles: purchaseItems.map((i) => ({
           productoId: i.productoId,
           cantidad: i.cantidad,
@@ -212,6 +230,12 @@ export const CreatePurchasePage = () => {
       {formErrorMsg && (
         <div className="mx-3 mt-3 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600 font-medium flex items-center gap-2 flex-shrink-0">
           <AlertCircle size={14} /> {formErrorMsg}
+        </div>
+      )}
+
+      {comprasLoaded && (
+        <div className="px-3 pt-3 flex-shrink-0">
+          <InvoiceSummaryCards compras={compras} />
         </div>
       )}
 
@@ -362,6 +386,26 @@ export const CreatePurchasePage = () => {
                   {providers.map((prov) => <option key={prov.id} value={prov.id}>{prov.nombre}</option>)}
                 </select>
               </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-[9px] font-bold text-gray-400 uppercase tracking-tight">N.º Factura</label>
+                <input type="text" maxLength={50} value={formData.numeroFactura} onChange={(e) => setFormData((p) => ({ ...p, numeroFactura: e.target.value }))}
+                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-xs outline-none" />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <label className="text-[9px] font-bold text-gray-400 uppercase tracking-tight">Pago</label>
+                <select value={formData.pagada ? "pagada" : "porPagar"} onChange={(e) => setFormData((p) => ({ ...p, pagada: e.target.value === "pagada" }))}
+                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-xs font-medium outline-none">
+                  <option value="porPagar">Por pagar (crédito)</option>
+                  <option value="pagada">Pagada (contado)</option>
+                </select>
+              </div>
+              {!formData.pagada && (
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[9px] font-bold text-gray-400 uppercase tracking-tight">Vence Factura *</label>
+                  <input type="date" value={formData.fechaVencimientoFactura} onChange={(e) => setFormData((p) => ({ ...p, fechaVencimientoFactura: e.target.value }))}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-xs outline-none" />
+                </div>
+              )}
               <div className="flex flex-col gap-0.5">
                 <label className="text-[9px] font-bold text-gray-400 uppercase tracking-tight">Fecha Entrega</label>
                 <input type="date" value={formData.fechaEntrega} onChange={(e) => setFormData((p) => ({ ...p, fechaEntrega: e.target.value }))}
