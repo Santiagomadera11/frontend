@@ -5,6 +5,7 @@ import {
   TrendingUp, DollarSign, Package, Users 
 } from "lucide-react";
 import { salesService } from "../services/salesService";
+import { exportSalesExcel } from "../utils/salesReportExcel";
 import { ToastNotification } from "../../../shared/ui/ToastNotification";
 
 export const SalesReport = () => {
@@ -14,6 +15,7 @@ export const SalesReport = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [notification, setNotification] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     loadSales();
@@ -34,7 +36,7 @@ export const SalesReport = () => {
     return sales.filter(s => {
       if (!s.fechaVenta) return false;
       const saleDate = new Date(s.fechaVenta);
-      if (startDate && saleDate < new Date(startDate)) return false;
+      if (startDate && saleDate < new Date(startDate + "T00:00:00")) return false;
       if (endDate && saleDate > new Date(endDate + "T23:59:59")) return false;
       return true;
     });
@@ -57,20 +59,16 @@ export const SalesReport = () => {
     style: "currency", currency: "COP", maximumFractionDigits: 0 
   }).format(v || 0);
 
-  const exportCSV = () => {
-    const csv = "data:text/csv;charset=utf-8,﻿" +
-      "Fecha,Numero,Cliente,Documento,Subtotal,IVA,Total,MetodoPago,Items,Estado\n" +
-      filteredSales.map(s => {
-        const items = (s.detalles || []).reduce((a, d) => a + d.cantidad, 0);
-        return `${new Date(s.fechaVenta).toLocaleDateString()},${s.numeroVenta || s.id},${s.clienteNombre},${s.clienteDocumento || ""},${s.subtotal || 0},${s.iva || 0},${s.total || 0},${s.metodoPagoNombre || ""},${items},${s.estadoNombre || ""}`;
-      }).join("\n");
-    
-    const link = document.createElement("a");
-    link.href = encodeURI(csv);
-    link.download = `reporte_ventas_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await exportSalesExcel({ sales: filteredSales, stats, startDate, endDate });
+    } catch (err) {
+      console.error("Error exportando ventas:", err);
+      setNotification({ message: "No se pudo generar el Excel", type: "error" });
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -85,8 +83,9 @@ export const SalesReport = () => {
             <p className="text-xs text-gray-500">Análisis y estadísticas de ventas</p>
           </div>
         </div>
-        <button onClick={exportCSV} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700">
-          <Download size={14} /> Exportar CSV
+        <button onClick={handleExport} disabled={exporting || loading || filteredSales.length === 0}
+          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          <Download size={14} /> {exporting ? "Generando..." : "Exportar Excel"}
         </button>
       </div>
 
