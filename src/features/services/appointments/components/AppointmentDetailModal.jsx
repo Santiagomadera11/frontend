@@ -1,3 +1,4 @@
+import { parseDate } from "/src/shared/utils/dateUtils";
 import React from "react";
 import {
   X,
@@ -75,7 +76,7 @@ const AppointmentDetailModal = ({ isOpen, onClose, appointment, doctors = [], ac
                 <div className={`inline-flex p-1.5 rounded-md mb-1.5 ${accent.iconBg} ${accent.text}`}><Calendar size={13} /></div>
                 <p className="text-[10px] text-gray-400">Fecha</p>
                 <p className="text-xs font-semibold text-gray-900">
-                  {appointment.fecha ? new Date(appointment.fecha).toLocaleDateString("es-ES", { weekday: "short", year: "numeric", month: "short", day: "numeric" }) : "-"}
+                  {appointment.fecha ? parseDate(appointment.fecha).toLocaleDateString("es-ES", { weekday: "short", year: "numeric", month: "short", day: "numeric" }) : "-"}
                 </p>
               </div>
               <div className="p-3 rounded-lg border border-gray-100">

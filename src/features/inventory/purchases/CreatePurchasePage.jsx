@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -124,7 +125,7 @@ export const CreatePurchasePage = () => {
     if (product.tipoProducto === "Medicamento") {
       if (!productLote || !productLote.trim()) { setFormErrorMsg("El lote es obligatorio para medicamentos."); return; }
       if (!productFechaVencimiento) { setFormErrorMsg("La fecha de vencimiento es obligatoria para medicamentos."); return; }
-      if (new Date(productFechaVencimiento + "T00:00:00") <= new Date().setHours(0, 0, 0, 0)) {
+      if (new Date(productFechaVencimiento + "T00:00:00") <= nowColombia().setHours(0, 0, 0, 0)) {
         setFormErrorMsg("La fecha de vencimiento del medicamento debe ser una fecha futura."); return;
       }
     }
@@ -221,7 +222,7 @@ export const CreatePurchasePage = () => {
             <h1 className="text-xs font-black uppercase tracking-widest" style={{ color: primary }}>
               {isEditing ? "Editar Compra" : "Registrar Compra"}
             </h1>
-            <p className="text-[9px] text-gray-400 font-bold uppercase">{new Date().toLocaleDateString()}</p>
+            <p className="text-[9px] text-gray-400 font-bold uppercase">{nowColombia().toLocaleDateString()}</p>
           </div>
         </div>
         <p className="text-[11px] font-black text-gray-900">{user.nombre}</p>

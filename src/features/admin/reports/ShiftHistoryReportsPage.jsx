@@ -1,3 +1,4 @@
+import { todayISO } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Calendar, TrendingUp, TrendingDown, DollarSign,
@@ -68,8 +69,8 @@ export const ShiftHistoryReportsPage = () => {
       const saldo = (t.montoBase || 0) + (t.totalVentas || 0) - (t.totalGastos || 0);
       return [
         t.id,
-        t.fechaApertura ? new Date(t.fechaApertura).toISOString() : "",
-        t.fechaCierre ? new Date(t.fechaCierre).toISOString() : "",
+        t.fechaApertura ? t.fechaApertura.replace("T", " ").slice(0, 16) : "",
+        t.fechaCierre ? t.fechaCierre.replace("T", " ").slice(0, 16) : "",
         t.usuarioNombre || "",
         t.montoBase || 0,
         t.totalVentas || 0,
@@ -85,7 +86,7 @@ export const ShiftHistoryReportsPage = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `historico_turnos_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", `historico_turnos_${todayISO()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

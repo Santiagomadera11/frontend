@@ -1,3 +1,4 @@
+import { parseDate } from "/src/shared/utils/dateUtils";
 import React from "react";
 import { ShoppingCart, Package, Stethoscope, Minus, Plus, X, Calendar } from "lucide-react";
 
@@ -113,7 +114,7 @@ export const UnifiedCart = ({
                 {service.fecha && (
                   <span className="flex items-center gap-1 text-gray-400">
                     <Calendar size={10} />
-                    {new Date(service.fecha).toLocaleDateString("es-CO")} {service.hora}
+                    {parseDate(service.fecha).toLocaleDateString("es-CO")} {service.hora}
                   </span>
                 )}
               </div>

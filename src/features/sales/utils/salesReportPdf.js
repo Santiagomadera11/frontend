@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { ANULADA_ID, downloadBlob, getPeriod, getRoundLogo, sumCantidad } from "./salesReportShared";
 
 const GREEN = [5, 150, 105];
@@ -17,7 +18,7 @@ const HEADERS = ["Fecha", "Número", "Cliente", "Documento", "Método de pago", 
 const money = (v) => `$${Number(v || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })}`;
 
 const drawHeader = (doc, { width, logo, period }) => {
-  const now = new Date();
+  const now = nowColombia();
   doc.setFillColor(...GREEN).rect(MARGIN, MARGIN, width, 24, "F");
   if (logo) doc.addImage(logo, "PNG", MARGIN + 4, MARGIN + 3, 18, 18);
   const x = MARGIN + (logo ? 27 : 5);

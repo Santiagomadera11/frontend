@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -20,7 +21,7 @@ import { Pagination } from "/src/shared/ui/Pagination";
 const isExpiringSoon = (expiryDateStr) => {
   if (!expiryDateStr) return false;
   const expiry = new Date(expiryDateStr + "T00:00:00");
-  const today = new Date();
+  const today = nowColombia();
   today.setHours(0, 0, 0, 0);
   expiry.setHours(0, 0, 0, 0);
   const diffTime = expiry - today;

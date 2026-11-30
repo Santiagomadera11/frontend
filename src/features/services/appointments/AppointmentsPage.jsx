@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
@@ -19,7 +20,7 @@ const getAuthHeaders = () => ({
 });
 
 const todayStr = () => {
-  const d = new Date();
+  const d = nowColombia();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
@@ -49,7 +50,7 @@ export const AppointmentsPage = () => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [range, setRange] = useState({ start: todayStr(), end: todayStr() });
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(nowColombia());
 
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [editingAppointment, setEditingAppointment] = useState(null);
@@ -131,7 +132,7 @@ export const AppointmentsPage = () => {
   }, [filteredAppointments]);
 
   const ingresosCitasHoy = useMemo(() => {
-    const now = new Date();
+    const now = nowColombia();
     const hoy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     return appointments
       .filter(a => (a.estadoNombre || "").toLowerCase() === "pagada" && (a.fecha || "").slice(0, 10) === hoy)
@@ -316,7 +317,7 @@ export const AppointmentsPage = () => {
       days.push({
         date: new Date(day),
         isCurrentMonth: day.getMonth() === month,
-        isToday: day.toDateString() === new Date().toDateString(),
+        isToday: day.toDateString() === nowColombia().toDateString(),
         appts: getAppointmentsForDate(day)
       });
       day.setDate(day.getDate() + 1);
