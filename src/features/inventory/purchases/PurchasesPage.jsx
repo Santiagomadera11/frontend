@@ -112,7 +112,7 @@ export const PurchasesPage = () => {
   const totalPages = Math.ceil(filtered.length / itemsPerPage);
 
   const getStatusBadge = (estado) => {
-    const baseClass = "px-2 py-0.5 rounded text-[10px] font-bold border";
+    const baseClass = "px-2 py-0.5 rounded text-[10px] 2xl:text-[11px] font-bold border";
     const lower = (estado || "").toLowerCase();
     if (lower === "recibida") return <span className={`${baseClass} bg-emerald-50 text-emerald-700 border-emerald-200`}>Recibida</span>;
     if (lower === "pendiente") return <span className={`${baseClass} bg-blue-50 text-blue-700 border-blue-200`}>Pendiente</span>;
@@ -122,7 +122,7 @@ export const PurchasesPage = () => {
   };
 
   const getInvoiceBadge = (compra) => {
-    const baseClass = "px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap";
+    const baseClass = "px-2 py-0.5 rounded text-[10px] 2xl:text-[11px] font-bold border whitespace-nowrap";
     const vence = formatISODate(compra.fechaVencimientoFactura);
     switch (getInvoiceStatus(compra)) {
       case "pagada": return <span className={`${baseClass} bg-emerald-50 text-emerald-700 border-emerald-200`}>Pagada</span>;
@@ -207,10 +207,21 @@ export const PurchasesPage = () => {
     }
   };
 
+  const tabs = (
+    <div className="flex flex-shrink-0 rounded-md border border-gray-200 bg-gray-50 p-0.5">
+      {[["compras", "Compras", compras.length], ["pagadas", "Facturas pagadas", getPaidInvoices(compras).length]].map(([key, label, count]) => (
+        <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
+          className={`px-3 py-1 rounded text-sm font-medium whitespace-nowrap transition-colors ${view === key ? `bg-white shadow-sm ${theme.text}` : "text-gray-500 hover:text-gray-700"}`}>
+          {label} <span className="text-xs text-gray-400">{count}</span>
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="h-full flex flex-col p-6 font-sans text-gray-800 bg-white md:bg-transparent relative">
+    <div className="h-full flex flex-col font-sans text-gray-800 bg-white md:bg-transparent relative">
       <div className="flex items-center justify-between mb-3 flex-shrink-0">
-        <div>
+        <div className="flex items-baseline gap-2">
           <h1 className="text-lg font-bold text-gray-800">Compras</h1>
           <p className="text-xs text-gray-500">Gestión de adquisiciones</p>
         </div>
@@ -223,36 +234,27 @@ export const PurchasesPage = () => {
       </div>
 
       <div className="mb-3 flex-shrink-0">
-        <InvoiceSummaryCards compras={compras} activeFilter={invoiceFilter}
+        <InvoiceSummaryCards compras={compras} activeFilter={view === "compras" ? invoiceFilter : null}
           onSelect={(filter) => { setInvoiceFilter(filter); setCurrentPage(1); setView("compras"); }} />
       </div>
 
-      <div className="flex gap-1 mb-3 border-b border-gray-200 flex-shrink-0">
-        {[["compras", "Compras", compras.length], ["pagadas", "Facturas pagadas", getPaidInvoices(compras).length]].map(([key, label, count]) => (
-          <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
-            className={`px-4 py-2 -mb-px text-sm font-medium border-b-2 transition-colors ${view === key ? `${theme.text} border-current` : "text-gray-500 border-transparent hover:text-gray-700"}`}>
-            {label} <span className="ml-1 text-xs text-gray-400">{count}</span>
-          </button>
-        ))}
-      </div>
-
       {view === "pagadas" ? (
-        <PaidInvoicesHistory compras={compras} loading={loading} theme={theme}
+        <PaidInvoicesHistory tabs={tabs} compras={compras} loading={loading} theme={theme}
           accentColor={isEmployeePanel ? "blue" : "emerald"} canEdit={canEdit}
           onView={(compra) => { setSelectedPurchase(compra); setModalMode("view"); setIsModalOpen(true); }}
           onEditInvoice={setPurchaseToInvoice} />
       ) : (
       <>
-
-      <div className="flex gap-3 mb-3 flex-shrink-0">
-        <div className="relative flex-1">
+      <div className="flex flex-wrap items-center gap-2 mb-3 flex-shrink-0">
+        {tabs}
+        <div className="relative flex-1 min-w-[160px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
           <input type="text" placeholder="Buscar compra..."
             className={`w-full pl-9 pr-3 py-1.5 rounded-md border border-gray-300 focus:outline-none ${theme.focus} text-sm bg-white`}
             value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }} />
         </div>
         <input type="date"
-          className={`w-40 pl-3 pr-3 py-1.5 rounded-md border border-gray-300 focus:outline-none ${theme.focus} text-sm bg-white`}
+          className={`w-36 pl-3 pr-2 py-1.5 rounded-md border border-gray-300 focus:outline-none ${theme.focus} text-sm bg-white`}
           value={dateFilter} onChange={(e) => { setDateFilter(e.target.value); setCurrentPage(1); }} />
         <div className="relative w-36">
           <select className={`w-full pl-3 pr-8 py-1.5 rounded-md border border-gray-300 focus:outline-none ${theme.focus} text-sm bg-white appearance-none cursor-pointer`}
@@ -264,13 +266,13 @@ export const PurchasesPage = () => {
         </div>
       </div>
 
-      <div className="flex-1 bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-[240px] bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-auto">
           <table className="w-full text-left border-collapse">
             <thead className={`${theme.main} text-white sticky top-0 z-10`}>
               <tr>
                 {["#", "Proveedor", "Fecha", "Total", "Items", "Estado", "Factura", "Acciones"].map(h => (
-                  <th key={h} className="py-2 px-3 text-[10px] font-bold uppercase tracking-wider">{h}</th>
+                  <th key={h} className={`py-2 px-2 text-[10px] 2xl:text-[11px] font-bold uppercase tracking-wider ${h === "Total" ? "text-right" : ["Items", "Estado", "Acciones"].includes(h) ? "text-center" : ""}`}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -282,56 +284,58 @@ export const PurchasesPage = () => {
               ) : (
                 currentItems.map((compra) => (
                   <tr key={compra.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="py-1.5 px-3 text-xs font-medium text-gray-900">{compra.numeroCompra}</td>
-                    <td className="py-1.5 px-3">
-                      <div className="flex items-center gap-2">
+                    <td className="py-1.5 px-2 text-xs 2xl:text-sm font-medium text-gray-900 whitespace-nowrap">{compra.numeroCompra}</td>
+                    <td className="py-1.5 px-2">
+                      <div className="flex items-center gap-1.5">
                         <div className={`w-5 h-5 rounded ${theme.light} flex items-center justify-center ${theme.text} flex-shrink-0`}>
                           <ShoppingBag size={12} />
                         </div>
-                        <span className="text-xs font-bold text-gray-700 truncate max-w-[150px]">{compra.proveedorNombre}</span>
+                        <span className="text-xs 2xl:text-sm font-bold text-gray-700 truncate max-w-[150px] xl:max-w-[180px] 2xl:max-w-none" title={compra.proveedorNombre}>{compra.proveedorNombre}</span>
                       </div>
                     </td>
-                    <td className="py-1.5 px-3 text-xs text-gray-500">
+                    <td className="py-1.5 px-2 text-xs 2xl:text-sm text-gray-500 whitespace-nowrap">
                       {compra.fechaCompra ? new Date(compra.fechaCompra).toLocaleDateString("es-CO") : "-"}
                     </td>
-                    <td className={`py-1.5 px-3 text-xs font-bold ${theme.text} text-right`}>
+                    <td className={`py-1.5 px-2 text-xs 2xl:text-sm font-bold ${theme.text} text-right tabular-nums whitespace-nowrap`}>
                       ${compra.total?.toLocaleString()}
                     </td>
-                    <td className="py-1.5 px-3 text-xs text-center text-gray-600 font-medium">
+                    <td className="py-1.5 px-2 text-xs 2xl:text-sm text-center text-gray-600 font-medium">
                       {(compra.detalles || []).length}
                     </td>
-                    <td className="py-1.5 px-3 text-center">{getStatusBadge(compra.estadoNombre)}</td>
-                    <td className="py-1.5 px-3">
-                      {getInvoiceBadge(compra)}
-                      {compra.numeroFactura && <p className="text-[10px] text-gray-400 mt-0.5">{compra.numeroFactura}</p>}
+                    <td className="py-1.5 px-2 text-center whitespace-nowrap">{getStatusBadge(compra.estadoNombre)}</td>
+                    <td className="py-1.5 px-2">
+                      <div className="flex items-center gap-1.5 whitespace-nowrap">
+                        {getInvoiceBadge(compra)}
+                        {compra.numeroFactura && <span className="text-[10px] text-gray-400 truncate max-w-[110px]" title={compra.numeroFactura}>{compra.numeroFactura}</span>}
+                      </div>
                     </td>
-                    <td className="py-1.5 px-3">
-                      <div className="flex items-center justify-center gap-1.5">
+                    <td className="py-1.5 px-2">
+                      <div className="flex items-center justify-center gap-0.5">
                         <button onClick={() => { setSelectedPurchase(compra); setModalMode("view"); setIsModalOpen(true); }}
-                          className="p-1.5 rounded-md text-blue-600 hover:bg-blue-50 transition-colors" title="Ver detalle">
+                          className="p-1 rounded-md text-blue-600 hover:bg-blue-50 transition-colors" title="Ver detalle">
                           <Eye size={16} />
                         </button>
                         {canChangeStatus && (
                           <button onClick={() => { setPurchaseToChangeStatus(compra); setIsStatusModalOpen(true); }}
-                            className="p-1.5 rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors" title="Cambiar estado">
+                            className="p-1 rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors" title="Cambiar estado">
                             <CheckCircle size={16} />
                           </button>
                         )}
                         {canEdit && compra.estadoNombre?.toLowerCase() !== "cancelada" && (
                           <button onClick={() => setPurchaseToInvoice(compra)}
-                            className="p-1.5 rounded-md text-purple-600 hover:bg-purple-50 transition-colors" title="Factura / registrar pago">
+                            className="p-1 rounded-md text-purple-600 hover:bg-purple-50 transition-colors" title="Factura / registrar pago">
                             <Receipt size={16} />
                           </button>
                         )}
                         {canEdit && compra.estadoNombre?.toLowerCase() !== "recibida" && (
                           <button onClick={() => navigate(isEmployeePath ? "/employee/compras/nueva" : "/admin/compras/nueva", { state: { purchase: compra } })}
-                            className="p-1.5 rounded-md text-yellow-600 hover:bg-yellow-50 transition-colors" title="Editar">
+                            className="p-1 rounded-md text-yellow-600 hover:bg-yellow-50 transition-colors" title="Editar">
                             <Edit size={16} />
                           </button>
                         )}
                         {canDelete && compra.estadoNombre?.toLowerCase() !== "recibida" && (
                           <button onClick={() => setShowDeleteConfirm(compra)}
-                            className="p-1.5 rounded-md text-red-600 hover:bg-red-50 transition-colors" title="Eliminar">
+                            className="p-1 rounded-md text-red-600 hover:bg-red-50 transition-colors" title="Eliminar">
                             <Trash2 size={16} />
                           </button>
                         )}
