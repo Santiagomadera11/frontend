@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, CheckCircle2, Clock, FileText } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileText, X } from "lucide-react";
 import { getInvoiceSummary } from "../utils/invoiceStatus";
 
 const TONES = {
@@ -10,9 +10,9 @@ const TONES = {
 };
 
 const CARDS = [
-  { key: "porPagar", label: "Facturas por pagar", icon: FileText, tone: "blue", empty: "Sin deudas" },
-  { key: "vencidas", label: "Facturas vencidas", icon: AlertTriangle, tone: "red", empty: "Ninguna vencida" },
-  { key: "porVencer", label: "Vencen en 7 días", icon: Clock, tone: "amber", empty: "Nada por vencer" },
+  { key: "porPagar", label: "Facturas por pagar", icon: FileText, tone: "blue" },
+  { key: "vencidas", label: "Facturas vencidas", icon: AlertTriangle, tone: "red" },
+  { key: "porVencer", label: "Vencen en 7 días", icon: Clock, tone: "amber" },
 ];
 
 const fmt = (v) => `$${Number(v || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })}`;
@@ -22,26 +22,26 @@ export const InvoiceSummaryCards = ({ compras, activeFilter = null, onSelect }) 
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      {CARDS.map(({ key, label, icon, tone, empty }) => {
+      {CARDS.map(({ key, label, icon, tone }) => {
         const { total, cantidad } = summary[key];
         const isEmpty = cantidad === 0;
         const isActive = activeFilter === key;
         const style = TONES[isEmpty ? "green" : tone];
         const Icon = isEmpty ? CheckCircle2 : icon;
-        const base = `group relative overflow-hidden flex items-center gap-3 w-full bg-white rounded-xl border px-4 pt-4 pb-3 text-left before:absolute before:inset-x-0 before:top-0 before:h-1 ${style.bar}`;
+        const countLabel = `${cantidad} ${cantidad === 1 ? "factura" : "facturas"}`;
+        const base = `relative overflow-hidden flex items-center gap-3 w-full min-w-0 bg-white rounded-xl border pl-5 pr-4 py-3 text-left before:absolute before:inset-y-0 before:left-0 before:w-1.5 ${style.bar}`;
 
         const content = (
           <>
-            <span className={`flex-shrink-0 p-2.5 rounded-lg ${style.icon} ${onSelect ? "group-hover:scale-110 transition-transform duration-200" : ""}`}>
-              <Icon size={20} aria-hidden="true" />
-            </span>
+            <span className={`flex-shrink-0 p-2 rounded-lg ${style.icon}`}><Icon size={20} aria-hidden="true" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-xs font-medium text-gray-500">{label}</span>
-              <span className={`block text-xl lg:text-2xl font-bold leading-tight tabular-nums truncate ${style.value}`} title={fmt(total)}>{fmt(total)}</span>
-              <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${style.chip}`}>
-                {isEmpty ? empty : `${cantidad} ${cantidad === 1 ? "factura" : "facturas"}`}
-              </span>
-              {isActive && <span className="ml-2 text-[10px] text-gray-500 whitespace-nowrap">Quitar filtro</span>}
+              <span className="block text-xs font-medium text-gray-500 truncate">{label}</span>
+              <span className={`block text-xl font-bold leading-tight tabular-nums truncate ${style.value}`} title={fmt(total)}>{fmt(total)}</span>
+            </span>
+            <span className={`flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${style.chip}`} title={countLabel}>
+              <span aria-hidden="true">{cantidad}</span>
+              <span className="sr-only">{countLabel}</span>
+              {isActive && <X size={13} aria-label="Quitar filtro" />}
             </span>
           </>
         );
@@ -49,7 +49,7 @@ export const InvoiceSummaryCards = ({ compras, activeFilter = null, onSelect }) 
         return onSelect ? (
           <button key={key} type="button" aria-pressed={isActive}
             onClick={() => onSelect(isActive ? null : key)}
-            className={`${base} hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 ${isActive ? style.active : "border-gray-200 shadow-sm"}`}>
+            className={`${base} hover:shadow-md transition-shadow duration-200 ${isActive ? style.active : "border-gray-200 shadow-sm"}`}>
             {content}
           </button>
         ) : (
