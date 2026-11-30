@@ -1,4 +1,4 @@
-import logoUrl from "../../../assets/icono1.png";
+import { ANULADA_ID, downloadBlob, getPeriod, getRoundLogo, sumCantidad } from "./salesReportShared";
 
 const COLORS = {
   green: "FF059669",
@@ -15,7 +15,6 @@ const COLORS = {
 
 const FONT = "Calibri";
 const MONEY = '"$"#,##0';
-const ANULADA_ID = 3;
 const LAST_COL = 11;
 const HEADER_ROW = 8;
 
@@ -35,37 +34,11 @@ const COLUMNS = [
 
 const solid = (argb) => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
 const line = (argb) => ({ style: "thin", color: { argb } });
-const sumCantidad = (rows) => (rows || []).reduce((sum, r) => sum + (r.cantidad || 0), 0);
-const formatISO = (iso) => iso.split("-").reverse().join("/");
 
 // Excel no maneja zonas horarias: se guarda la fecha local como si fuera UTC para que no cambie de día.
 const toExcelDate = (value) => {
   const d = new Date(value);
   return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-};
-
-const getPeriod = (startDate, endDate) => {
-  if (startDate && endDate) return `Del ${formatISO(startDate)} al ${formatISO(endDate)}`;
-  if (startDate) return `Desde el ${formatISO(startDate)}`;
-  if (endDate) return `Hasta el ${formatISO(endDate)}`;
-  return "Todas las fechas";
-};
-
-const getRoundLogo = async () => {
-  const img = new Image();
-  img.src = logoUrl;
-  await img.decode();
-  const size = 160;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-  ctx.clip();
-  const side = img.naturalWidth * 0.84;
-  ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2 - img.naturalHeight * 0.04, side, side, 0, 0, size, size);
-  return canvas.toDataURL("image/png");
 };
 
 const addTitle = (ws, { period, logoId }) => {
@@ -235,12 +208,5 @@ export const exportSalesExcel = async ({ sales, stats, startDate, endDate }) => 
   addTotals(ws, sales, stats);
 
   const buffer = await wb.xlsx.writeBuffer();
-  const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `reporte_ventas_${new Date().toLocaleDateString("en-CA")}.xlsx`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "xlsx");
 };
