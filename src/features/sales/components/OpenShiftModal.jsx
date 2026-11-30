@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import React, { useState } from "react";
 import { AlertCircle, DollarSign, X } from "lucide-react";
 import { turnService } from "../services/turnService";
@@ -60,7 +61,7 @@ export const OpenShiftModal = ({
         <div className="bg-gray-50 p-4 rounded-lg mb-6 border border-gray-100">
           <p className="text-xs text-gray-600 font-medium mb-1">Usuario</p>
           <p className="text-sm font-bold text-gray-800">{user?.nombre || "Usuario"}</p>
-          <p className="text-xs text-gray-500">Hora: {new Date().toLocaleTimeString()}</p>
+          <p className="text-xs text-gray-500">Hora: {nowColombia().toLocaleTimeString()}</p>
         </div>
 
         <form onSubmit={handleOpenShift} className="space-y-4">

@@ -1,16 +1,11 @@
+import { nowColombia, toISODate, todayISO } from "/src/shared/utils/dateUtils";
+
+export { todayISO };
+
 const DIAS_POR_VENCER = 7;
 
-const toISODate = (date) => {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-};
-
-export const todayISO = () => toISODate(new Date());
-
 const addDaysISO = (days) => {
-  const date = new Date();
+  const date = nowColombia();
   date.setDate(date.getDate() + days);
   return toISODate(date);
 };

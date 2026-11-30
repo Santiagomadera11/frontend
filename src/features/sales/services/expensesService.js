@@ -1,3 +1,4 @@
+import { toISODate } from "/src/shared/utils/dateUtils";
 import { apiClient } from "../../../shared/utils/apiClient";
 
 const API_URL = "/api";
@@ -23,7 +24,7 @@ export const expensesService = {
 
   getKpis: async (fecha = null) => {
     const url = fecha 
-      ? `${API_URL}/gasto/kpis?fecha=${fecha.toISOString().split('T')[0]}`
+      ? `${API_URL}/gasto/kpis?fecha=${toISODate(fecha)}`
       : `${API_URL}/gasto/kpis`;
     
     const res = await apiClient.get(url, { headers: headers() });
@@ -55,7 +56,7 @@ export const expensesService = {
   },
 
   getByDate: async (date) => {
-    const url = `${API_URL}/gasto/fecha/${date.toISOString().split('T')[0]}`;
+    const url = `${API_URL}/gasto/fecha/${toISODate(date)}`;
     const res = await apiClient.get(url, { headers: headers() });
     return res.data;
   },

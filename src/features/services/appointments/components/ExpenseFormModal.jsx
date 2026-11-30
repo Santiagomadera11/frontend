@@ -1,3 +1,4 @@
+import { todayISO } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect } from "react";
 import {
@@ -14,7 +15,7 @@ const ExpenseFormModal = ({ isOpen, onClose, onSave, initialData, isViewMode }) 
     concepto: "",
     monto: "",
     categoria: "Servicios Básicos",
-    fecha: new Date().toISOString().split("T")[0],
+    fecha: todayISO(),
     observaciones: "",
   });
 
@@ -28,7 +29,7 @@ const ExpenseFormModal = ({ isOpen, onClose, onSave, initialData, isViewMode }) 
         concepto: "",
         monto: "",
         categoria: "Servicios Básicos",
-        fecha: new Date().toISOString().split("T")[0],
+        fecha: todayISO(),
         observaciones: "",
       });
     }
@@ -68,7 +69,7 @@ const ExpenseFormModal = ({ isOpen, onClose, onSave, initialData, isViewMode }) 
       Categoria: formData.categoria || "operacional",
       FechaGasto: formData.fecha
         ? `${formData.fecha}T00:00:00`
-        : new Date().toISOString().split("T")[0] + "T00:00:00",
+        : todayISO() + "T00:00:00",
     };
 
     try {

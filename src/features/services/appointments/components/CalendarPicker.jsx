@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight, AlertCircle } from "lucide-react";
@@ -29,7 +30,7 @@ export const CalendarPicker = ({
       const [year, month] = selectedDate.split("-");
       return new Date(parseInt(year), parseInt(month) - 1);
     }
-    return new Date();
+    return nowColombia();
   });
 
   const getDaysInMonth = (date) => {
@@ -41,7 +42,7 @@ export const CalendarPicker = ({
   };
 
   const handlePrevMonth = () => {
-    const today = new Date();
+    const today = nowColombia();
     if (currentMonth > today) {
       setCurrentMonth(
         new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1),

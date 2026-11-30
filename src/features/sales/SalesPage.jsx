@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -35,7 +36,7 @@ const toLocalDateStr = (value) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const todayStr = () => toLocalDateStr(new Date());
+const todayStr = () => toLocalDateStr(nowColombia());
 
 const KPICard = ({ icon: Icon, label, value, bg, text, accent }) => (
   <div className={`group relative overflow-hidden p-4 rounded-xl border border-gray-100 bg-white hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 ${accent}`}>
@@ -186,7 +187,7 @@ export const SalesPage = () => {
   const totalGastosHoy = todayExpenses.reduce((sum, g) => sum + (g.monto || g.Monto || 0), 0);
 
   const ventasHoyValidas = useMemo(() => sales.filter(v =>
-    new Date(v.fechaVenta).toDateString() === new Date().toDateString() &&
+    new Date(v.fechaVenta).toDateString() === nowColombia().toDateString() &&
     !["devolucion", "anulada"].includes(normalizeText(v.estadoNombre))
   ), [sales]);
 

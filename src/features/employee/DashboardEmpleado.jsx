@@ -1,3 +1,4 @@
+import { nowColombia, toISODate, todayISO } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -66,7 +67,7 @@ export const DashboardEmpleado = () => {
     });
   }, [currentUser?.id]);
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = todayISO();
   const citasHoy = useMemo(() =>
     citas.filter(c => c.fecha === todayStr && (c.estadoNombre || "").toLowerCase() !== "cancelada")
       .sort((a, b) => a.hora.localeCompare(b.hora)),
@@ -75,7 +76,7 @@ export const DashboardEmpleado = () => {
   const pendingConfirmations = citasHoy.filter(c =>
     (c.estadoNombre || "").toLowerCase().includes("confirmar")).length;
 
-  const now = new Date();
+  const now = nowColombia();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const nextAppointment = citasHoy.find(c =>
     parseToMinutes(c.hora) >= nowMinutes && (c.estadoNombre || "").toLowerCase() !== "completada");
@@ -85,17 +86,17 @@ export const DashboardEmpleado = () => {
   const lowStockProducts = useMemo(() => lowStockAll.slice(0, 4), [lowStockAll]);
 
   const ventasHoy = useMemo(() =>
-    ventas.filter(v => v.estadoId !== 3 && v.fechaVenta && new Date(v.fechaVenta).toISOString().split("T")[0] === todayStr),
+    ventas.filter(v => v.estadoId !== 3 && v.fechaVenta && v.fechaVenta.slice(0, 10) === todayStr),
     [ventas, todayStr]);
 
   const ventasTrend = useMemo(() => {
     const dias = [];
     for (let i = 6; i >= 0; i--) {
-      const d = new Date();
+      const d = nowColombia();
       d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split("T")[0];
+      const dateStr = toISODate(d);
       const totalDia = ventas
-        .filter(v => v.estadoId !== 3 && v.fechaVenta && new Date(v.fechaVenta).toISOString().split("T")[0] === dateStr)
+        .filter(v => v.estadoId !== 3 && v.fechaVenta && v.fechaVenta.slice(0, 10) === dateStr)
         .reduce((s, v) => s + (v.total || 0), 0);
       dias.push({ name: d.toLocaleDateString("es-CO", { weekday: "short" }), total: totalDia });
     }

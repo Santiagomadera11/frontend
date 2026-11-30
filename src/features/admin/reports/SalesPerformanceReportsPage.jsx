@@ -1,3 +1,4 @@
+import { todayISO } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   TrendingUp, DollarSign, Package, AlertCircle,
@@ -153,7 +154,7 @@ export const SalesPerformanceReportsPage = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `historial_${(historialMedico.nombreMedico || "medico").replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.csv`);
+    link.setAttribute("download", `historial_${(historialMedico.nombreMedico || "medico").replace(/\s+/g, "_")}_${todayISO()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -178,7 +179,7 @@ export const SalesPerformanceReportsPage = () => {
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement("a");
       link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `rendimiento_empleados_${new Date().toISOString().split('T')[0]}.csv`);
+      link.setAttribute("download", `rendimiento_empleados_${todayISO()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -199,7 +200,7 @@ export const SalesPerformanceReportsPage = () => {
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement("a");
       link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `productividad_medica_${new Date().toISOString().split('T')[0]}.csv`);
+      link.setAttribute("download", `productividad_medica_${todayISO()}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

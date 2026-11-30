@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect } from "react";
 import { AlertCircle, DollarSign, TrendingUp, TrendingDown, X } from "lucide-react";
 import { turnService } from "../services/turnService";
@@ -101,7 +102,7 @@ export const CloseShiftModal = ({
         <div className={`${isAdminForcedClose ? "bg-orange-50 border-orange-200" : "bg-gray-50"} p-4 rounded-lg mb-6 border border-gray-100`}>
           <p className="text-xs text-gray-600 font-medium mb-1">{isAdminForcedClose ? "Cerrando caja de" : "Usuario"}</p>
           <p className="text-sm font-bold text-gray-800">{userData?.userName || user?.nombre || "Usuario"}</p>
-          <p className="text-xs text-gray-500">Hora: {new Date().toLocaleTimeString()}</p>
+          <p className="text-xs text-gray-500">Hora: {nowColombia().toLocaleTimeString()}</p>
         </div>
 
         <div className="space-y-3 mb-6 pb-6 border-b border-gray-200">

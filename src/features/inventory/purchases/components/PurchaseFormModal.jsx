@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect, useCallback } from "react";
 import { X, Save, Plus, Trash2, CheckCircle } from "lucide-react";
@@ -143,7 +144,7 @@ const PurchaseModal = ({ isOpen, onClose, initialData = null, mode = "create", o
         setFormErrorMsg("La fecha de vencimiento es obligatoria para medicamentos.");
         return;
       }
-      if (new Date(productFechaVencimiento + "T00:00:00") <= new Date().setHours(0, 0, 0, 0)) {
+      if (new Date(productFechaVencimiento + "T00:00:00") <= nowColombia().setHours(0, 0, 0, 0)) {
         setFormErrorMsg("La fecha de vencimiento del medicamento debe ser una fecha futura.");
         return;
       }

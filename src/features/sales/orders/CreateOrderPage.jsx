@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -294,7 +295,7 @@ export const CreateOrderPage = () => {
             <h1 className="text-xs font-black uppercase tracking-widest" style={{ color: primary }}>
               Realizar Venta
             </h1>
-            <p className="text-[9px] text-gray-400 font-bold uppercase">{new Date().toLocaleDateString()}</p>
+            <p className="text-[9px] text-gray-400 font-bold uppercase">{nowColombia().toLocaleDateString()}</p>
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import { nowColombia, todayISO } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -24,7 +25,7 @@ const toLocalDateStr = (value) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const todayStr = () => toLocalDateStr(new Date());
+const todayStr = () => toLocalDateStr(nowColombia());
 
 export const EmployeeSalesPage = () => {
   const navigate = useNavigate();
@@ -146,7 +147,7 @@ export const EmployeeSalesPage = () => {
       const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `reporte_ventas_${new Date().toISOString().split("T")[0]}.csv`;
+      link.download = `reporte_ventas_${todayISO()}.csv`;
       link.click();
 
       setToast({ message: "Reporte exportado correctamente", type: "success" });
@@ -175,7 +176,7 @@ export const EmployeeSalesPage = () => {
   };
 
   const ventasHoy = useMemo(() => {
-    const today = new Date().toLocaleDateString("es-CO");
+    const today = nowColombia().toLocaleDateString("es-CO");
     return sales.filter(s =>
       s.estadoId !== 3 && (s.fechaVenta ? new Date(s.fechaVenta).toLocaleDateString("es-CO") === today : false)
     );
