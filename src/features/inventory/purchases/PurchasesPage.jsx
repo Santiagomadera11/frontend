@@ -9,7 +9,8 @@ import {
 import PurchaseModal from "./components/PurchaseFormModal";
 import { InvoiceSummaryCards } from "./components/InvoiceSummaryCards";
 import { InvoiceModal } from "./components/InvoiceModal";
-import { formatISODate, getInvoiceStatus, matchesInvoiceFilter } from "./utils/invoiceStatus";
+import { PaidInvoicesHistory } from "./components/PaidInvoicesHistory";
+import { formatISODate, getInvoiceStatus, getPaidInvoices, matchesInvoiceFilter } from "./utils/invoiceStatus";
 import { purchaseService } from "./services/purchaseService";
 import { ToastNotification } from "../../../shared/ui/ToastNotification";
 import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
@@ -30,6 +31,7 @@ export const PurchasesPage = () => {
   const [selectedPurchase, setSelectedPurchase] = useState(null);
   const [modalMode, setModalMode] = useState("create");
   const [dateFilter, setDateFilter] = useState("");
+  const [view, setView] = useState("compras");
   const [invoiceFilter, setInvoiceFilter] = useState(null);
   const [purchaseToInvoice, setPurchaseToInvoice] = useState(null);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
@@ -134,7 +136,10 @@ export const PurchasesPage = () => {
   const handleSaveInvoice = async (factura) => {
     await purchaseService.updateInvoice(purchaseToInvoice.id, factura);
     setPurchaseToInvoice(null);
-    setNotification({ message: "Factura actualizada correctamente", type: "success" });
+    setNotification({
+      message: factura.fechaPago ? "Factura pagada: la encuentras en Facturas pagadas" : "Factura actualizada correctamente",
+      type: "success",
+    });
   };
 
   const handleSave = async (data) => {
@@ -219,8 +224,25 @@ export const PurchasesPage = () => {
 
       <div className="mb-3 flex-shrink-0">
         <InvoiceSummaryCards compras={compras} activeFilter={invoiceFilter}
-          onSelect={(filter) => { setInvoiceFilter(filter); setCurrentPage(1); }} />
+          onSelect={(filter) => { setInvoiceFilter(filter); setCurrentPage(1); setView("compras"); }} />
       </div>
+
+      <div className="flex gap-1 mb-3 border-b border-gray-200 flex-shrink-0">
+        {[["compras", "Compras", compras.length], ["pagadas", "Facturas pagadas", getPaidInvoices(compras).length]].map(([key, label, count]) => (
+          <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}
+            className={`px-4 py-2 -mb-px text-sm font-medium border-b-2 transition-colors ${view === key ? `${theme.text} border-current` : "text-gray-500 border-transparent hover:text-gray-700"}`}>
+            {label} <span className="ml-1 text-xs text-gray-400">{count}</span>
+          </button>
+        ))}
+      </div>
+
+      {view === "pagadas" ? (
+        <PaidInvoicesHistory compras={compras} loading={loading} theme={theme}
+          accentColor={isEmployeePanel ? "blue" : "emerald"} canEdit={canEdit}
+          onView={(compra) => { setSelectedPurchase(compra); setModalMode("view"); setIsModalOpen(true); }}
+          onEditInvoice={setPurchaseToInvoice} />
+      ) : (
+      <>
 
       <div className="flex gap-3 mb-3 flex-shrink-0">
         <div className="relative flex-1">
@@ -331,6 +353,8 @@ export const PurchasesPage = () => {
           accentColor={isEmployeePanel ? "blue" : "emerald"}
         />
       </div>
+      </>
+      )}
 
       <PurchaseModal isOpen={isModalOpen}
         onClose={() => { setIsModalOpen(false); setSelectedPurchase(null); setModalMode("create"); }}
