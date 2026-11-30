@@ -1,3 +1,4 @@
+import { todayISO } from "/src/shared/utils/dateUtils";
 import logoUrl from "../../../assets/icono1.png";
 
 export const ANULADA_ID = 3;
@@ -34,7 +35,7 @@ export const downloadBlob = (blob, extension) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `reporte_ventas_${new Date().toLocaleDateString("en-CA")}.${extension}`;
+  link.download = `reporte_ventas_${todayISO()}.${extension}`;
   document.body.appendChild(link);
   link.click();
   link.remove();

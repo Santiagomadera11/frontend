@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   X,
@@ -30,7 +31,7 @@ const getDateString = (date) => {
 };
 
 const getLocalToday = () => {
-  const d = new Date();
+  const d = nowColombia();
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
@@ -197,7 +198,7 @@ const AppointmentFormModal = ({
     const disabled = [];
     const diasConHorario = new Set(horarioMedico.map((h) => h.diaSemana));
 
-    const today = new Date();
+    const today = nowColombia();
     for (let i = 0; i < 90; i++) {
       const d = new Date(today);
       d.setDate(d.getDate() + i);

@@ -1,3 +1,4 @@
+import { nowColombia, parseDate, todayISO } from "/src/shared/utils/dateUtils";
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { Search, Plus, Calendar, Clock, AlertCircle, Stethoscope } from "lucide-react";
 import { appointmentService } from "../../services/appointments/services/appointmentService";
@@ -87,8 +88,8 @@ export const ServicesSearchView = ({ onAddService, primary }) => {
       precio: service.precio,
       especialidad: service.categoriaNombre || "Procedimiento",
       doctorNombre: "Walk-in",
-      fecha: new Date().toISOString().substring(0, 10),
-      hora: new Date().toLocaleTimeString("es-CO", { hour12: false }).substring(0, 5),
+      fecha: todayISO(),
+      hora: nowColombia().toLocaleTimeString("es-CO", { hour12: false }).substring(0, 5),
     });
   }, [onAddService]);
 
@@ -186,7 +187,7 @@ export const ServicesSearchView = ({ onAddService, primary }) => {
                     <div className="flex items-center gap-3 text-[10px] text-gray-600">
                       <div className="flex items-center gap-1">
                         <Calendar size={11} />
-                        {new Date(appointment.fecha).toLocaleDateString("es-CO")}
+                        {parseDate(appointment.fecha).toLocaleDateString("es-CO")}
                       </div>
                       <div className="flex items-center gap-1">
                         <Clock size={11} />

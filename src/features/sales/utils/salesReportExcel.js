@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { ANULADA_ID, downloadBlob, getPeriod, getRoundLogo, sumCantidad } from "./salesReportShared";
 
 const COLORS = {
@@ -53,7 +54,7 @@ const addTitle = (ws, { period, logoId }) => {
   ws.mergeCells("B2:K2");
   ws.mergeCells("B3:K3");
 
-  const now = new Date();
+  const now = nowColombia();
   [
     ["B1", "SysPharma", { size: 22, bold: true }],
     ["B2", "Reporte de Ventas", { size: 13, bold: true }],

@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -22,8 +23,8 @@ export const DashboardPage = () => {
   const [showStockModal, setShowStockModal] = useState(false);
 
   const toLocalDateStr = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const todayStr = toLocalDateStr(new Date());
-  const firstDayOfMonth = toLocalDateStr(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const todayStr = toLocalDateStr(nowColombia());
+  const firstDayOfMonth = toLocalDateStr(new Date(nowColombia().getFullYear(), nowColombia().getMonth(), 1));
   const [range, setRange] = useState({ start: firstDayOfMonth, end: todayStr });
 
   const [data, setData] = useState({ ventas: [], compras: [], citas: [], productos: [], devoluciones: [] });

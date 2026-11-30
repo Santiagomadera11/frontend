@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
@@ -23,7 +24,7 @@ import {
 } from "lucide-react";
 
 const todayStr = () => {
-  const d = new Date();
+  const d = nowColombia();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 import { appointmentService } from "../services/appointments/services/appointmentService";
@@ -47,7 +48,7 @@ export const EmployeeAppointmentsPage = () => {
   const [activeTab, setActiveTab] = useState("calendario");
   const [appointments, setAppointments] = useState([]);
   const [doctors, setDoctors] = useState([]);
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(nowColombia());
   const [searchTerm, setSearchTerm] = useState("");
   const [filterFecha, setFilterFecha] = useState(todayStr());
   const [currentPage, setCurrentPage] = useState(1);
@@ -103,7 +104,7 @@ export const EmployeeAppointmentsPage = () => {
   }, [activeTab, canCalendar, canList]);
 
   const ingresosCitasHoy = useMemo(() => {
-    const now = new Date();
+    const now = nowColombia();
     const hoy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     return appointments
       .filter(a => (a.estadoNombre || "").toLowerCase() === "pagada" && (a.fecha || "").slice(0, 10) === hoy)
@@ -181,7 +182,7 @@ export const EmployeeAppointmentsPage = () => {
         date,
       );
       const isToday =
-        dayDate.toDateString() === new Date().toDateString();
+        dayDate.toDateString() === nowColombia().toDateString();
         const dayAppointments = appointments.filter((apt) => {
           const d = parseLocalDate(apt.fecha);
           return d && d.toDateString() === dayDate.toDateString();

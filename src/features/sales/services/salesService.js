@@ -1,3 +1,4 @@
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { apiClient } from "../../../shared/utils/apiClient";
 
 const ENDPOINT = "Venta";
@@ -89,7 +90,7 @@ export const salesService = {
 
   getTodaySales: async () => {
     const all = await salesService.getAll();
-    const today = new Date().toLocaleDateString("es-CO");
+    const today = nowColombia().toLocaleDateString("es-CO");
     return all.filter(s => {
       if (s.estadoId === 3) return false;
       const fecha = s.fechaVenta ? new Date(s.fechaVenta).toLocaleDateString("es-CO") : "";
