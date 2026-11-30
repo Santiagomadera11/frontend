@@ -26,6 +26,11 @@ export const getInvoiceStatus = (compra) => {
   return "alDia";
 };
 
+export const getPaidInvoices = (compras) =>
+  compras
+    .filter((c) => c.fechaPago)
+    .sort((a, b) => b.fechaPago.localeCompare(a.fechaPago) || b.id - a.id);
+
 export const INVOICE_FILTERS = {
   porPagar: ["alDia", "porVencer", "vencida"],
   vencidas: ["vencida"],
