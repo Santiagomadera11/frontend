@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
-  ArrowLeft, Download, Calendar, Filter, 
+  ArrowLeft, Download, FileText, Calendar, Filter, 
   TrendingUp, DollarSign, Package, Users 
 } from "lucide-react";
 import { salesService } from "../services/salesService";
 import { exportSalesExcel } from "../utils/salesReportExcel";
+import { exportSalesPdf } from "../utils/salesReportPdf";
 import { ToastNotification } from "../../../shared/ui/ToastNotification";
 
 export const SalesReport = () => {
@@ -15,7 +16,7 @@ export const SalesReport = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [notification, setNotification] = useState(null);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState(null);
 
   useEffect(() => {
     loadSales();
@@ -59,15 +60,16 @@ export const SalesReport = () => {
     style: "currency", currency: "COP", maximumFractionDigits: 0 
   }).format(v || 0);
 
-  const handleExport = async () => {
-    setExporting(true);
+  const handleExport = async (type) => {
+    setExporting(type);
     try {
-      await exportSalesExcel({ sales: filteredSales, stats, startDate, endDate });
+      const exportReport = type === "pdf" ? exportSalesPdf : exportSalesExcel;
+      await exportReport({ sales: filteredSales, stats, startDate, endDate });
     } catch (err) {
       console.error("Error exportando ventas:", err);
-      setNotification({ message: "No se pudo generar el Excel", type: "error" });
+      setNotification({ message: `No se pudo generar el ${type === "pdf" ? "PDF" : "Excel"}`, type: "error" });
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   };
 
@@ -83,10 +85,16 @@ export const SalesReport = () => {
             <p className="text-xs text-gray-500">Análisis y estadísticas de ventas</p>
           </div>
         </div>
-        <button onClick={handleExport} disabled={exporting || loading || filteredSales.length === 0}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
-          <Download size={14} /> {exporting ? "Generando..." : "Exportar Excel"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => handleExport("excel")} disabled={!!exporting || loading || filteredSales.length === 0}
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
+            <Download size={14} /> {exporting === "excel" ? "Generando..." : "Exportar Excel"}
+          </button>
+          <button onClick={() => handleExport("pdf")} disabled={!!exporting || loading || filteredSales.length === 0}
+            className="flex items-center gap-2 px-4 py-2 bg-white text-emerald-700 border border-emerald-600 rounded-lg text-xs font-bold hover:bg-emerald-50 disabled:opacity-50 disabled:cursor-not-allowed">
+            <FileText size={14} /> {exporting === "pdf" ? "Generando..." : "Exportar PDF"}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-5 gap-3">
