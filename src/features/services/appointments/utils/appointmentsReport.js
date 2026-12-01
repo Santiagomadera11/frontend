@@ -1,5 +1,5 @@
 import { parseDate } from "/src/shared/utils/dateUtils";
-import { formatISO, getPeriod } from "/src/shared/reports/reportShared";
+import { formatHora, formatISO, getPeriod } from "/src/shared/reports/reportShared";
 
 const COLUMNS = [
   { header: "Fecha", type: "date", align: "center", width: 13, pdfWidth: 21 },
@@ -18,12 +18,6 @@ const ULTIMA_FECHA = "2100-12-31";
 export const ALL_DATES = { start: PRIMERA_FECHA, end: ULTIMA_FECHA };
 
 const estadoDe = (cita) => (cita.estadoNombre || "").toLowerCase();
-
-const formatHora = (hora) => {
-  if (!hora) return "-";
-  const [h, m] = hora.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
-};
 
 const getRangeLabel = ({ start, end }, searchTerm) => {
   const period = start === PRIMERA_FECHA && end === ULTIMA_FECHA

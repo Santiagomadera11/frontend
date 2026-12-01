@@ -385,16 +385,25 @@ export const CreateOrderPage = () => {
               </div>
 
               <div className="flex flex-col gap-0.5">
-                <label className="text-[9px] font-bold text-gray-400 uppercase tracking-tight">IVA %</label>
-                <input
-                  type="number"
-                  value={porcentajeIva}
-                  onChange={e => setPorcentajeIva(Number(e.target.value))}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-xs outline-none disabled:opacity-60 disabled:cursor-not-allowed"
-                  min="0"
-                  max="100"
-                  disabled={(user.rol || "").toLowerCase() !== "administrador"}
-                />
+                <label htmlFor="porcentajeIva" className="text-[9px] font-bold text-gray-400 uppercase tracking-tight">IVA % (opcional)</label>
+                <div className="flex gap-1.5">
+                  <input
+                    id="porcentajeIva"
+                    type="text"
+                    inputMode="numeric"
+                    value={porcentajeIva}
+                    onChange={e => setPorcentajeIva(Math.min(100, Number(e.target.value.replace(/[^0-9]/g, ""))))}
+                    onFocus={e => e.target.select()}
+                    className="flex-1 min-w-0 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-xs outline-none"
+                  />
+                  {[[0, "Sin IVA"], [19, "19%"]].map(([value, label]) => (
+                    <button key={value} type="button" aria-pressed={porcentajeIva === value} onClick={() => setPorcentajeIva(value)}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[10px] font-bold whitespace-nowrap transition-colors ${porcentajeIva === value ? "text-white border-transparent" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"}`}
+                      style={porcentajeIva === value ? { background: primary } : undefined}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <button onClick={() => setClientInfo({ documento: "222222222", nombre: "Consumidor Final", telefono: "", correo: "", metodoPagoId: paymentMethods[0]?.id?.toString() || "" })} className="w-full py-1.5 text-[9px] font-black text-blue-600 border border-blue-100 bg-blue-50 rounded-lg uppercase mt-0.5">Cargar Genérico</button>

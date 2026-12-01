@@ -75,7 +75,7 @@ const addSummary = (ws, { boxes }) => {
     valueCell.value = value;
     valueCell.numFmt = money ? FORMATS.money : FORMATS.number;
     valueCell.font = { name: FONT, size: 18, bold: true, color: { argb: main ? COLORS.greenDark : COLORS.text } };
-    valueCell.alignment = { horizontal: "center", vertical: "middle" };
+    valueCell.alignment = { horizontal: "center", vertical: "middle", ...(typeof value === "string" && { shrinkToFit: true }) };
   });
 };
 
@@ -133,7 +133,11 @@ const addTotals = (ws, { columns, rows, footer }) => {
   Object.entries(footer.totals).forEach(([index, result]) => {
     const col = letter(Number(index));
     const cell = ws.getCell(`${col}${last + 1}`);
-    cell.value = { formula: `SUMIFS(${col}${first}:${col}${last},${estado}${first}:${estado}${last},"${footer.criterion}")`, result };
+    const range = `${col}${first}:${col}${last}`;
+    const formula = footer.criterion
+      ? `SUMIFS(${range},${estado}${first}:${estado}${last},"${footer.criterion}")`
+      : `SUM(${range})`;
+    cell.value = { formula, result };
     cell.numFmt = FORMATS[columns[index].type];
   });
   ws.autoFilter = { from: { row: HEADER_ROW, column: 1 }, to: { row: last, column: lastCol } };
@@ -145,7 +149,7 @@ export const exportExcelReport = async (report) => {
   const wb = new ExcelJS.Workbook();
   wb.creator = "SysPharma";
   wb.created = new Date();
-  const ws = wb.addWorksheet(report.title, {
+  const ws = wb.addWorksheet(report.sheetName || report.title, {
     properties: { tabColor: { argb: COLORS.green } },
     views: [{ state: "frozen", ySplit: HEADER_ROW, showGridLines: false }],
     pageSetup: {
