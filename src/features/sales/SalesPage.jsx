@@ -196,7 +196,7 @@ export const SalesPage = () => {
   , [ventasHoyValidas]);
 
   return (
-    <div className="h-full flex flex-col gap-4 font-sans p-3 bg-[#f8fafc] overflow-hidden">
+    <div className="min-h-full flex flex-col gap-4 font-sans p-3 bg-[#f8fafc]">
       <div className="flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="text-xl font-semibold text-gray-900">Ventas</h1>
@@ -276,13 +276,13 @@ export const SalesPage = () => {
         </div>
       </div>
 
-      <div className="flex-1 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col justify-between">
-        <div className="overflow-auto flex-1">
+      <div className="flex-1 flex-shrink-0 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col justify-between">
+        <div className="overflow-x-auto flex-1">
           <table className="w-full text-left">
             <thead className="bg-primary-600 text-white sticky top-0 z-10">
               <tr>
                 {["#", "Fecha", "Origen", "Cliente", "Items", "Pago", "Total", "Estado", ""].map(h => (
-                  <th key={h} className={`px-3 py-2 text-[10px] font-semibold uppercase tracking-wider ${h === "" ? "text-right" : ""}`}>
+                  <th key={h} className={`px-2 2xl:px-3 py-3 text-[10px] 2xl:text-[11px] font-semibold uppercase tracking-wider ${h === "" ? "text-right" : ""}`}>
                     {h}
                   </th>
                 ))}
@@ -299,30 +299,30 @@ export const SalesPage = () => {
                 const productosMonto = productosMontoDe(sale);
                 return (
                   <tr key={sale.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-3 py-2 text-xs font-medium text-gray-500 whitespace-nowrap">{sale.numeroVenta || sale.id}</td>
-                    <td className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap">{new Date(sale.fechaVenta).toLocaleDateString()}</td>
-                    <td className="px-3 py-2">{getOriginBadge(sale)}</td>
-                    <td className="px-3 py-2">
-                      <span className="text-xs font-medium text-gray-700 truncate block max-w-[120px]">{sale.clienteNombre || "C. Final"}</span>
+                    <td className="px-2 2xl:px-3 py-3 text-xs 2xl:text-sm font-medium text-gray-500 whitespace-nowrap">{sale.numeroVenta || sale.id}</td>
+                    <td className="px-2 2xl:px-3 py-3 text-xs 2xl:text-sm text-gray-500 whitespace-nowrap">{new Date(sale.fechaVenta).toLocaleDateString()}</td>
+                    <td className="px-2 2xl:px-3 py-3">{getOriginBadge(sale)}</td>
+                    <td className="px-2 2xl:px-3 py-3">
+                      <span title={sale.clienteNombre || "C. Final"} className="text-xs 2xl:text-sm font-medium text-gray-700 truncate block max-w-[150px] 2xl:max-w-[240px]">{sale.clienteNombre || "C. Final"}</span>
                     </td>
-                    <td className="px-3 py-2 text-center whitespace-nowrap">
-                      <span className="bg-primary-50 text-primary-700 text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                    <td className="px-2 2xl:px-3 py-3 text-center whitespace-nowrap">
+                      <span className="bg-primary-50 text-primary-700 text-[11px] font-semibold px-1.5 py-0.5 rounded">
                         {totalItems} items
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap">{sale.metodoPagoNombre}</td>
-                    <td className="px-3 py-2 text-right text-xs font-semibold text-gray-900 whitespace-nowrap">
+                    <td className="px-2 2xl:px-3 py-3 text-xs 2xl:text-sm text-gray-500"><span title={sale.metodoPagoNombre} className="block truncate max-w-[120px] 2xl:max-w-none">{sale.metodoPagoNombre}</span></td>
+                    <td className="px-2 2xl:px-3 py-3 text-right text-xs 2xl:text-sm font-semibold text-gray-900 whitespace-nowrap">
                       {fmt(productosMonto)}
                       {serviciosMonto > 0 && (
-                        <div className="text-[9px] font-normal text-gray-400">+ {fmt(serviciosMonto)} cita</div>
+                        <div className="text-[10px] font-normal text-gray-400">+ {fmt(serviciosMonto)} cita</div>
                       )}
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${config.bg} ${config.text}`}>
+                    <td className="px-2 2xl:px-3 py-3 whitespace-nowrap">
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${config.bg} ${config.text}`}>
                         {config.label}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                    <td className="px-2 2xl:px-3 py-3 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1">
                         <button onClick={() => { setSelectedSale(sale); setIsSaleDetailOpen(true); }}
                           className="p-1.5 rounded-md text-blue-600 hover:bg-blue-50 transition-colors"
@@ -349,7 +349,7 @@ export const SalesPage = () => {
         </div>
 
         <div className="bg-gray-50/50 px-3 py-2 flex items-center justify-between border-t border-gray-100 flex-shrink-0">
-          <span className="text-[11px] font-medium text-gray-400">Página {currentPage + 1} de {totalPages || 1}</span>
+          <span className="text-xs font-medium text-gray-400">Página {currentPage + 1} de {totalPages || 1}</span>
           <div className="flex gap-1">
             <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0}
               className="p-1 bg-white border border-gray-200 rounded-md shadow-sm disabled:opacity-30 hover:bg-gray-50 transition-colors"><ChevronLeft size={14} /></button>
