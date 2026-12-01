@@ -3,9 +3,8 @@ import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  Search, Plus, DollarSign, Eye, ChevronLeft, ChevronRight,
-  ShoppingCart, TrendingUp, Receipt, Package, Globe, User, TrendingDown, RotateCcw, X,
-  Calendar as CalendarIcon
+  Search, Plus, DollarSign, Eye, ChevronLeft, ChevronRight, TrendingUp, Receipt,
+  TrendingDown, RotateCcw, X, Calendar as CalendarIcon
 } from "lucide-react";
 import { salesService } from "./services/salesService";
 import { expensesService } from "./services/expensesService";
@@ -13,6 +12,7 @@ import { SaleDetailModal } from "./components/SaleDetailModal";
 import ExpenseFormModal from "../services/appointments/components/ExpenseFormModal";
 import { ToastNotification } from "/src/shared/ui/ToastNotification";
 import { ConfirmDialog } from "/src/shared/ui/ConfirmDialog";
+import { SaleOriginBadge } from "./components/SaleOriginBadge";
 import { serviciosMontoDe, productosMontoDe } from "/src/shared/utils/ventaCalculations";
 
 const ESTADO_CONFIG = {
@@ -76,31 +76,6 @@ export const SalesPage = () => {
   const canExportSales = userRole === "administrador" || userPerms.includes("sales.export");
 
   const fmt = (v) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(v || 0);
-
-  const getOriginBadge = (sale) => {
-    const orig = (sale.origen || "").toUpperCase();
-    if (orig === "WEB") {
-      return (
-        <span className="bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 w-fit">
-          <Globe size={10} /> Web
-        </span>
-      );
-    }
-    const hasProductos = (sale.detalles?.length || 0) > 0;
-    const hasServicios = (sale.servicios?.length || 0) > 0;
-    if (!hasProductos && hasServicios) {
-      return (
-        <span className="bg-violet-50 text-violet-700 border border-violet-100 px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 w-fit">
-          <CalendarIcon size={10} /> Cita
-        </span>
-      );
-    }
-    return (
-      <span className="bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 w-fit">
-        <User size={10} /> Venta
-      </span>
-    );
-  };
 
   const loadSales = useCallback(async () => {
     if (isLoadingRef.current) return;
@@ -301,7 +276,7 @@ export const SalesPage = () => {
                   <tr key={sale.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-2 2xl:px-3 py-3 text-xs 2xl:text-sm font-medium text-gray-500 whitespace-nowrap">{sale.numeroVenta || sale.id}</td>
                     <td className="px-2 2xl:px-3 py-3 text-xs 2xl:text-sm text-gray-500 whitespace-nowrap">{new Date(sale.fechaVenta).toLocaleDateString()}</td>
-                    <td className="px-2 2xl:px-3 py-3">{getOriginBadge(sale)}</td>
+                    <td className="px-2 2xl:px-3 py-3"><SaleOriginBadge sale={sale} /></td>
                     <td className="px-2 2xl:px-3 py-3">
                       <span title={sale.clienteNombre || "C. Final"} className="text-xs 2xl:text-sm font-medium text-gray-700 truncate block max-w-[150px] 2xl:max-w-[240px]">{sale.clienteNombre || "C. Final"}</span>
                     </td>
