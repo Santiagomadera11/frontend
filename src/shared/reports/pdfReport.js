@@ -13,7 +13,7 @@ const RED_PALE = [254, 242, 242];
 
 const MARGIN = 10;
 
-const money = (v) => `$${Number(v || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })}`;
+const money = (v) => `${v < 0 ? "-" : ""}$${Math.abs(Number(v || 0)).toLocaleString("es-CO", { maximumFractionDigits: 0 })}`;
 
 const formatValue = (value, type) => {
   if (type === "money") return money(value);

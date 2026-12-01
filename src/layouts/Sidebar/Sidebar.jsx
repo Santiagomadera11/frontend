@@ -141,6 +141,9 @@ const Sidebar = ({ onClose, onShowLogoutModal }) => {
             active={isGroupActive("/admin/reportes")}
           >
             {has("reports.shifts") && (
+              <SubMenuItem to="/admin/reportes/balance" label="Balance Diario" icon={DollarSign} active={isActive("/admin/reportes/balance")} />
+            )}
+            {has("reports.shifts") && (
               <SubMenuItem to="/admin/reportes/turnos" label="Historial de Turnos" icon={Calendar} active={isActive("/admin/reportes/turnos")} />
             )}
             {has("reports.performance") && (
