@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import {
   DollarSign, ShoppingBag, Activity, TrendingUp,
   CreditCard, Package, AlertCircle, Calendar as CalendarIcon,
-  Wallet, Filter, Users, ArrowRight, Clock, PlusCircle, X
+  Wallet, Filter, ArrowRight, Clock, PlusCircle, X
 } from "lucide-react";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { apiClient } from "../../shared/utils/apiClient";
 import { productosMontoDe } from "../../shared/utils/ventaCalculations";
+import { DoctorIncomeChart } from "./components/DoctorIncomeChart";
 import { MonthProfitChart } from "./components/MonthProfitChart";
 import { getMonthProfit, getProfitInRange } from "./utils/profit";
 
@@ -103,16 +104,10 @@ export const DashboardPage = () => {
       });
     });
 
-    const mapServs = {};
-    ciF.forEach(ci => {
-      mapServs[ci.servicioNombre || "Consulta"] = (mapServs[ci.servicioNombre || "Consulta"] || 0) + 1;
-    });
-
     return {
       vF, ciF, ingresos, utilidad,
       trend: Object.entries(mapTrend).map(([name, total]) => ({ name, total })),
-      prods: Object.entries(mapProds).map(([name, qty]) => ({ name, qty })).sort((a,b) => b.qty - a.qty).slice(0, 5),
-      servs: Object.entries(mapServs).map(([name, count]) => ({ name, count })).sort((a,b) => b.count - a.count).slice(0, 5)
+      prods: Object.entries(mapProds).map(([name, qty]) => ({ name, qty })).sort((a,b) => b.qty - a.qty).slice(0, 5)
     };
   }, [range, data]);
 
@@ -203,23 +198,7 @@ export const DashboardPage = () => {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Servicios populares" subtitle="Mayor demanda médica" icon={Users}>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={filtered.servs} margin={{ top: 20, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="name" tick={{fontSize: 9, fill: '#64748b'}} axisLine={false} tickLine={false} />
-              <Tooltip
-                cursor={{ fill: "#f8fafc" }}
-                formatter={v => [v, "Citas"]}
-                contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}
-                labelStyle={{ fontWeight: 600, color: "#1e293b", marginBottom: 2 }}
-              />
-              <Bar dataKey="count" fill={ACCENT} radius={[6, 6, 0, 0]} barSize={24}>
-                <LabelList dataKey="count" position="top" style={{ fontSize: 10, fontWeight: 600, fill: "#475569" }} />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+        <DoctorIncomeChart citas={data.citas} today={todayStr} />
 
         <div className="bg-white rounded-xl border border-gray-100 p-5">
           <h3 className="font-medium text-gray-800 text-sm flex items-center gap-2 mb-4">
