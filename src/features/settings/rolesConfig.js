@@ -352,6 +352,12 @@ export const PERMISSIONS_CONFIG = [
     description: "Activar o desactivar médicos",
     category: "Citas Médicas",
   },
+  {
+    id: "appointments.finance",
+    label: "Caja del consultorio",
+    description: "Ver ingresos por citas y registrar egresos del consultorio",
+    category: "Citas Médicas",
+  },
 
   {
     id: "reports.shifts",
