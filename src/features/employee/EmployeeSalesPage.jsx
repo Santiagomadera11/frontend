@@ -14,6 +14,8 @@ import { formatISO } from "/src/shared/reports/reportShared";
 import { exportExcelReport } from "/src/shared/reports/excelReport";
 import { exportPdfReport } from "/src/shared/reports/pdfReport";
 import { expensesService } from "../sales/services/expensesService";
+import { SaleOriginBadge } from "../sales/components/SaleOriginBadge";
+import { serviciosMontoDe } from "/src/shared/utils/ventaCalculations";
 import { SaleDetailModal } from "../sales/components/SaleDetailModal";
 import { OpenShiftModal } from "../sales/components/OpenShiftModal";
 import { CloseShiftModal } from "../sales/components/CloseShiftModal";
@@ -216,7 +218,7 @@ export const EmployeeSalesPage = () => {
   }
 
   return (
-    <div className="h-full flex flex-col gap-4 font-sans">
+    <div className="min-h-full flex flex-col gap-4 font-sans">
 
       <div className="flex items-center justify-between flex-shrink-0 flex-wrap gap-2">
         <div>
@@ -355,47 +357,60 @@ export const EmployeeSalesPage = () => {
         )}
       </div>
 
-      <div className="flex-1 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col justify-between">
-        <div className="overflow-auto flex-1">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="bg-employee-600 text-white uppercase sticky top-0 z-10">
+      <div className="flex-1 flex-shrink-0 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col justify-between">
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left border-collapse text-xs 2xl:text-sm">
+            <thead className="bg-employee-600 text-white uppercase">
               <tr>
-                {["#", "Fecha", "Cliente", "Productos", "Método", "Total", "Estado", "Ver"].map(h => (
-                  <th key={h} className="px-3 py-3 font-semibold">{h}</th>
+                {["#", "Fecha", "Origen", "Cliente", "Items", "Pago", "Total", "Estado", "Ver"].map(h => (
+                  <th key={h} className={`px-2 2xl:px-3 py-3 text-[10px] 2xl:text-[11px] font-semibold tracking-wider ${h === "Total" ? "text-right" : ["Items", "Estado", "Ver"].includes(h) ? "text-center" : ""}`}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {loading ? (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-gray-400">Cargando ventas...</td></tr>
+                <tr><td colSpan={9} className="px-3 py-8 text-center text-gray-400">Cargando ventas...</td></tr>
               ) : displayedSales.length === 0 ? (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-gray-400">No hay ventas registradas</td></tr>
+                <tr><td colSpan={9} className="px-3 py-8 text-center text-gray-400">No hay ventas registradas</td></tr>
               ) : (
                 displayedSales.map((sale, idx) => {
-                  const totalProductos = (sale.detalles || []).reduce((s, d) => s + d.cantidad, 0);
+                  const totalItems = (sale.detalles?.length || 0) + (sale.servicios?.length || 0);
+                  const serviciosMonto = serviciosMontoDe(sale);
+                  const cliente = sale.clienteNombre || "Consumidor Final";
                   return (
                     <tr key={sale?.id ?? idx} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-3 py-2.5 font-mono text-gray-700">{sale.numeroVenta}</td>
-                      <td className="px-3 py-2.5 text-gray-500">
+                      <td className="px-2 2xl:px-3 py-3 font-medium text-gray-500 whitespace-nowrap">{sale.numeroVenta}</td>
+                      <td className="px-2 2xl:px-3 py-3 text-gray-500 whitespace-nowrap">
                         {sale.fechaVenta ? new Date(sale.fechaVenta).toLocaleDateString("es-CO") : "-"}
                       </td>
-                      <td className="px-3 py-2.5 font-medium">{sale.clienteNombre || "Consumidor Final"}</td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className="bg-employee-100 text-employee-700 px-2 py-0.5 rounded font-semibold">{totalProductos}</span>
+                      <td className="px-2 2xl:px-3 py-3"><SaleOriginBadge sale={sale} /></td>
+                      <td className="px-2 2xl:px-3 py-3">
+                        <span title={cliente} className="font-medium text-gray-700 truncate block max-w-[150px] 2xl:max-w-[240px]">{cliente}</span>
                       </td>
-                      <td className="px-3 py-2.5 text-gray-600">{sale.metodoPagoNombre || "-"}</td>
-                      <td className="px-3 py-2.5 font-bold text-employee-600 text-right">{fmt(sale.total)}</td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${getEstadoBadge(sale.estadoNombre)}`}>
+                      <td className="px-2 2xl:px-3 py-3 text-center whitespace-nowrap">
+                        <span className="bg-employee-50 text-employee-700 text-[11px] font-semibold px-1.5 py-0.5 rounded">{totalItems} {totalItems === 1 ? "item" : "items"}</span>
+                      </td>
+                      <td className="px-2 2xl:px-3 py-3 text-gray-500">
+                        <span title={sale.metodoPagoNombre} className="block truncate max-w-[120px] 2xl:max-w-none">{sale.metodoPagoNombre || "-"}</span>
+                      </td>
+                      <td className="px-2 2xl:px-3 py-3 font-bold text-employee-600 text-right whitespace-nowrap">
+                        {fmt(sale.total)}
+                        {serviciosMonto > 0 && (
+                          <div className="text-[10px] font-normal text-gray-400">incluye {fmt(serviciosMonto)} de cita</div>
+                        )}
+                      </td>
+                      <td className="px-2 2xl:px-3 py-3 text-center whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${getEstadoBadge(sale.estadoNombre)}`}>
                           {sale.estadoNombre}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-2 2xl:px-3 py-3 text-center">
                         <button
                           onClick={() => { setSelectedSale(sale); setIsSaleDetailOpen(true); }}
+                          title="Ver detalle"
                           className="bg-employee-50 hover:bg-employee-100 text-employee-600 p-1.5 rounded-md border border-employee-200"
                         >
-                          <Eye size={14} />
+                          <Eye size={16} />
                         </button>
                       </td>
                     </tr>
@@ -408,7 +423,7 @@ export const EmployeeSalesPage = () => {
 
         {filteredSales.length > 0 && (
           <div className="border-t border-gray-100 p-3 bg-gray-50 flex items-center justify-between flex-shrink-0">
-            <span className="text-[10px] text-gray-500">Página {currentPage + 1} de {totalPages}</span>
+            <span className="text-xs font-medium text-gray-500">Página {currentPage + 1} de {totalPages}</span>
             <div className="flex gap-2">
               <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0}
                 className="p-1 rounded bg-white border border-gray-200 disabled:opacity-50"><ChevronLeft size={14} /></button>
