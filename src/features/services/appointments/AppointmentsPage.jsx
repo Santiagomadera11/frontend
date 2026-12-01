@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   Calendar as CalendarIcon, List, Settings, Plus, Search, Eye, Edit, Trash2,
   ChevronLeft, ChevronRight, Clock, Users, Filter, DollarSign, X, CheckCircle,
-  Download, FileText
+  Download, FileText, Wallet
 } from "lucide-react";
 import { apiClient } from "../../../shared/utils/apiClient";
 import AppointmentFormModal from "./components/AppointmentFormModal";
@@ -14,6 +14,7 @@ import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
 import { Pagination } from "../../../shared/ui/Pagination";
 import { AvailabilityConfigPage } from "./AvailabilityConfigPage";
 import DoctorsPage from "../doctors/DoctorsPage";
+import { OfficeCashPanel } from "./finance/OfficeCashPanel";
 import { appointmentService } from "./services/appointmentService";
 import { ALL_DATES, buildAppointmentsReport } from "./utils/appointmentsReport";
 import { exportExcelReport } from "/src/shared/reports/excelReport";
@@ -417,6 +418,7 @@ export const AppointmentsPage = () => {
           { id: "citas", icon: List, label: "Lista de Citas" },
           { id: "disponibilidad", icon: Settings, label: "Disponibilidad", adminOnly: true },
           { id: "medicos", icon: Users, label: "Médicos", adminOnly: true },
+          { id: "caja", icon: Wallet, label: "Caja del consultorio", adminOnly: true },
         ].map(tab => {
           if (tab.adminOnly && currentUserRole !== "administrador") return null;
           return (
@@ -519,6 +521,7 @@ export const AppointmentsPage = () => {
         {activeTab === "citas" && renderList()}
         {activeTab === "disponibilidad" && <AvailabilityConfigPage />}
         {activeTab === "medicos" && <DoctorsPage />}
+        {activeTab === "caja" && <OfficeCashPanel appointments={appointments} doctors={doctors} />}
       </div>
 
       {isAppointmentModalOpen && (

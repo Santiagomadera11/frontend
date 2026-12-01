@@ -22,6 +22,7 @@ import {
   Settings,
   DollarSign,
   Trash2,
+  Wallet,
 } from "lucide-react";
 import { ToastNotification } from "../../shared/ui/ToastNotification";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
@@ -36,6 +37,7 @@ import AppointmentFormModal from "../services/appointments/components/Appointmen
 import AppointmentDetailModal from "../services/appointments/components/AppointmentDetailModal";
 import { EmployeeAvailabilityConfigPage } from "./services/appointments/EmployeeAvailabilityConfigPage";
 import EmployeeDoctorsPage from "./services/doctors/EmployeeDoctorsPage";
+import { OfficeCashPanel } from "../services/appointments/finance/OfficeCashPanel";
 
 export const EmployeeAppointmentsPage = () => {
   const { currentUser } = useCurrentUser();
@@ -636,6 +638,19 @@ export const EmployeeAppointmentsPage = () => {
               Médicos
             </button>
           )}
+          {hasPerm("appointments.finance") && (
+            <button
+              onClick={() => setActiveTab("caja")}
+              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                activeTab === "caja"
+                  ? "text-employee-600 border-employee-600"
+                  : "text-gray-600 border-transparent hover:text-gray-800"
+              }`}
+            >
+              <Wallet size={16} />
+              Caja del consultorio
+            </button>
+          )}
         </div>
 
         {(activeTab === "calendario" || activeTab === "citas") && canCreate && (
@@ -673,6 +688,9 @@ export const EmployeeAppointmentsPage = () => {
         {activeTab === "citas" && canList && renderAppointmentsList()}
         {activeTab === "disponibilidad" && hasPerm("appointments.availability") && <EmployeeAvailabilityConfigPage />}
         {activeTab === "medicos" && hasPerm("appointments.doctors.view") && <EmployeeDoctorsPage />}
+        {activeTab === "caja" && hasPerm("appointments.finance") && (
+          <div className="p-6"><OfficeCashPanel appointments={appointments} doctors={doctors} accentColor="blue" /></div>
+        )}
       </div>
 
       {isAppointmentModalOpen && (
