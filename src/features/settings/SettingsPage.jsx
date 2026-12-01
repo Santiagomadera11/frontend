@@ -96,6 +96,10 @@ const PERMISSION_GROUPS = [
         perms: ["appointments.create", "appointments.calendar", "appointments.list", "appointments.status"]
       },
       {
+        title: "Submódulo: Caja del Consultorio",
+        perms: ["appointments.finance"]
+      },
+      {
         title: "Submódulo: Disponibilidad de Médicos",
         perms: ["appointments.availability"]
       },
