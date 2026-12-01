@@ -7,6 +7,13 @@ const fmt = (v) =>
     v || 0
   );
 
+const unidadesDe = (m) => m.unidadesPerdidas ?? m.cantidadPerdida;
+
+const cantidadTexto = (m) =>
+  unidadesDe(m) === m.cantidadPerdida
+    ? m.cantidadPerdida
+    : `${m.cantidadPerdida} ${m.formaVentaTipo || ""} (${unidadesDe(m)} und)`;
+
 export const MermasPanel = ({ colorClass = "emerald" }) => {
   const [mermas, setMermas] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,7 +36,7 @@ export const MermasPanel = ({ colorClass = "emerald" }) => {
     fetchMermas();
   }, []);
 
-  const totalUnidades = mermas.reduce((sum, m) => sum + m.cantidadPerdida, 0);
+  const totalUnidades = mermas.reduce((sum, m) => sum + unidadesDe(m), 0);
   const totalValor = mermas.reduce((sum, m) => sum + m.valorPerdida, 0);
 
   if (loading) {
@@ -102,7 +109,7 @@ export const MermasPanel = ({ colorClass = "emerald" }) => {
                     </td>
                     <td className="px-4 py-3 text-sm font-medium text-gray-900">{m.numeroVenta}</td>
                     <td className="px-4 py-3 text-sm text-gray-700">{m.productoNombre}</td>
-                    <td className="px-4 py-3 text-sm text-center text-gray-700">{m.cantidadPerdida}</td>
+                    <td className="px-4 py-3 text-sm text-center text-gray-700">{cantidadTexto(m)}</td>
                     <td className="px-4 py-3 text-sm text-right font-semibold text-red-600">
                       {fmt(m.valorPerdida)}
                     </td>

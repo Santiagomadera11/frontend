@@ -13,6 +13,8 @@ import {
 } from "recharts";
 import { apiClient } from "../../shared/utils/apiClient";
 import { productosMontoDe } from "../../shared/utils/ventaCalculations";
+import { MonthProfitChart } from "./components/MonthProfitChart";
+import { getMonthProfit, getProfitInRange } from "./utils/profit";
 
 const ACCENT = "#10B981";
 
@@ -85,16 +87,8 @@ export const DashboardPage = () => {
 
     const devF = (data.devoluciones || []).filter(dv => dv.estadoId === 2 && inRange(dv.fechaGestion || dv.fechaDevolucion));
     const devueltoIngresos = devF.reduce((s, dv) => s + (dv.totalDevolucion || 0), 0);
-    const costoMap = new Map(data.productos.map(p => [p.id, p.precioCompra || 0]));
-    const devueltoCosto = devF.reduce((s, dv) =>
-      s + (dv.detalles?.reduce((ds, d) => ds + (d.reingresa ? (d.cantidadDevuelta || 0) * (costoMap.get(d.productoId) || 0) : 0), 0) || 0)
-    , 0);
-
     const ingresos = vF.reduce((s, v) => s + productosMontoDe(v), 0) - devueltoIngresos;
-    const costoVentas = vF.reduce((s, v) =>
-      s + (v.detalles?.reduce((ds, d) => ds + (d.cantidad || 0) * (d.costoUnitario ?? costoMap.get(d.productoId) ?? 0), 0) || 0)
-    , 0) - devueltoCosto;
-    const utilidad = ingresos - costoVentas;
+    const utilidad = getProfitInRange(data, range.start, range.end);
 
     const mapTrend = {};
     vF.forEach(v => {
@@ -121,6 +115,8 @@ export const DashboardPage = () => {
       servs: Object.entries(mapServs).map(([name, count]) => ({ name, count })).sort((a,b) => b.count - a.count).slice(0, 5)
     };
   }, [range, data]);
+
+  const monthProfit = useMemo(() => getMonthProfit(data, todayStr), [data, todayStr]);
 
   const fmt = (v) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(v || 0);
   const fmtCompact = (v) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", notation: "compact", maximumFractionDigits: 1 }).format(v || 0);
@@ -157,13 +153,16 @@ export const DashboardPage = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Ventas Totales" value={fmt(filtered.ingresos)} icon={DollarSign} suffix={`${filtered.vF.length} ventas`}
           bg="bg-primary-50" color="text-primary-600" accent="before:bg-primary-500" />
-        <StatCard title="Utilidad Bruta" value={fmt(filtered.utilidad)} icon={Wallet} suffix="Balance neto"
+        <StatCard title="Utilidad Bruta" value={fmt(filtered.utilidad.ganancia)} icon={Wallet}
+          suffix={filtered.utilidad.sinCosto > 0 ? `${filtered.utilidad.sinCosto} sin costo registrado, no incluidos` : "Precio de venta menos costo"}
           bg="bg-blue-50" color="text-blue-600" accent="before:bg-blue-500" />
         <StatCard title="Citas del Rango" value={filtered.ciF.length} icon={CalendarIcon} suffix="Consultas"
           bg="bg-violet-50" color="text-violet-600" accent="before:bg-violet-500" />
         <StatCard title="Stock Crítico" value={productosStockCritico.length} icon={AlertCircle} suffix="Alertas de stock — clic para ver cuáles"
           bg="bg-red-50" color="text-red-600" accent="before:bg-red-500" onClick={() => setShowStockModal(true)} />
       </div>
+
+      <MonthProfitChart days={monthProfit} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
