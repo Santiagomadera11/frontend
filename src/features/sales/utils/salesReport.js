@@ -18,7 +18,19 @@ const COLUMNS = [
 
 const sumCantidad = (rows) => (rows || []).reduce((sum, r) => sum + (r.cantidad || 0), 0);
 
-export const buildSalesReport = ({ sales, stats, startDate, endDate }) => {
+export const getSalesStats = (sales) => {
+  const validas = sales.filter((s) => s.estadoId !== ANULADA_ID);
+  const sumOf = (key) => validas.reduce((sum, s) => sum + (s[key] || 0), 0);
+  return {
+    total: sumOf("total"),
+    subtotal: sumOf("subtotal"),
+    iva: sumOf("iva"),
+    count: validas.length,
+    items: validas.reduce((sum, s) => sum + sumCantidad(s.detalles), 0),
+  };
+};
+
+export const buildSalesReport = ({ sales, stats, startDate, endDate, period }) => {
   const servicios = sales
     .filter((s) => s.estadoId !== ANULADA_ID)
     .reduce((sum, s) => sum + sumCantidad(s.servicios), 0);
@@ -26,7 +38,7 @@ export const buildSalesReport = ({ sales, stats, startDate, endDate }) => {
   return {
     title: "Reporte de Ventas",
     fileName: "reporte_ventas",
-    period: getPeriod(startDate, endDate),
+    period: period || getPeriod(startDate, endDate),
     boxes: [
       { label: "TOTAL VENTAS", value: stats.total, money: true, span: [1, 2] },
       { label: "SUBTOTAL", value: stats.subtotal, money: true, span: [3, 3] },

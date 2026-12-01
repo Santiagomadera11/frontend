@@ -3,15 +3,21 @@ import logoUrl from "../../assets/icono1.png";
 
 /*
  * Estructura de un reporte (la usan excelReport y pdfReport):
- *   title, fileName, period
+ *   title, fileName, period, sheetName (opcional)
  *   boxes:   [{ label, value, money, span: [columnaInicial, columnaFinal] }]
  *   columns: [{ header, pdfHeader, type: "date" | "money" | "number" | "text", align, width, pdfWidth, fit, highlight }]
- *            La última columna es el estado.
+ *            La última columna es el estado si se usa footer.criterion.
  *   rows:    [{ values, muted }]
- *   footer:  { label, span, criterion, totals: { indiceColumna: valor } }
+ *   footer:  { label, span, criterion (opcional), totals: { indiceColumna: valor } }
  */
 
 export const formatISO = (iso) => iso.split("-").reverse().join("/");
+
+export const formatHora = (hora) => {
+  if (!hora) return "-";
+  const [h, m] = hora.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+};
 
 export const getPeriod = (startDate, endDate) => {
   if (startDate && endDate) return `Del ${formatISO(startDate)} al ${formatISO(endDate)}`;
