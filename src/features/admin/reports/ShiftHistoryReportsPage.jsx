@@ -1,10 +1,12 @@
-import { todayISO } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Calendar, TrendingUp, TrendingDown, DollarSign,
   Eye, Download, ArrowUp, ArrowDown, Lock, History, Filter, X, FileText,
 } from "lucide-react";
 import { apiClient } from "../../../shared/utils/apiClient";
+import { buildShiftsReport } from "./utils/shiftsReport";
+import { exportExcelReport } from "/src/shared/reports/excelReport";
+import { exportPdfReport } from "/src/shared/reports/pdfReport";
 import { CloseShiftModal } from "../../sales/components/CloseShiftModal";
 
 const API_URL = "/api/Turno";
@@ -22,6 +24,8 @@ export const ShiftHistoryReportsPage = () => {
   const [endDate, setEndDate] = useState("");
   const [selectedShift, setSelectedShift] = useState(null);
   const [sortOrder, setSortOrder] = useState("desc");
+  const [exporting, setExporting] = useState(null);
+  const [exportError, setExportError] = useState("");
   const [forceCloseShift, setForceCloseShift] = useState(null);
 
   const currentUser = JSON.parse(sessionStorage.getItem("syspharma_user") || '{"rol":""}');
@@ -59,37 +63,17 @@ export const ShiftHistoryReportsPage = () => {
   const totalVentas = cerrados.reduce((s, t) => s + (t.totalVentas || 0), 0);
   const totalGastos = cerrados.reduce((s, t) => s + (t.totalGastos || 0), 0);
 
-  const handleDownloadCSV = () => {
-    if (!filtered.length) {
-      alert("No hay datos para exportar");
-      return;
+  const handleExport = async (type) => {
+    setExporting(type);
+    setExportError("");
+    try {
+      await (type === "pdf" ? exportPdfReport : exportExcelReport)(buildShiftsReport({ shifts: filtered, startDate, endDate }));
+    } catch (err) {
+      console.error("Error exportando turnos:", err);
+      setExportError(`No se pudo generar el ${type === "pdf" ? "PDF" : "Excel"}`);
+    } finally {
+      setExporting(null);
     }
-    const headers = ["ID", "Apertura", "Cierre", "Empleado", "Base", "Ventas", "Gastos", "Saldo en Caja", "Estado"];
-    const rows = filtered.map(t => {
-      const saldo = (t.montoBase || 0) + (t.totalVentas || 0) - (t.totalGastos || 0);
-      return [
-        t.id,
-        t.fechaApertura ? t.fechaApertura.replace("T", " ").slice(0, 16) : "",
-        t.fechaCierre ? t.fechaCierre.replace("T", " ").slice(0, 16) : "",
-        t.usuarioNombre || "",
-        t.montoBase || 0,
-        t.totalVentas || 0,
-        t.totalGastos || 0,
-        saldo,
-        t.estado ? t.estado.toUpperCase() : "CERRADO"
-      ];
-    });
-
-    const csvContent = "data:text/csv;charset=utf-8,﻿"
-      + [headers.join(","), ...rows.map(e => e.map(val => `"${String(val).replace(/"/g, '""')}"`).join(","))].join("\n");
-    
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `historico_turnos_${todayISO()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   const formatDate = (s) => s ? new Date(s).toLocaleDateString("es-CO") : "—";
@@ -107,10 +91,21 @@ export const ShiftHistoryReportsPage = () => {
             <p className="text-xs text-gray-500 mt-0.5">Reportes de cajas con desglose de ingresos</p>
           </div>
         </div>
-        <button onClick={handleDownloadCSV} className={`flex items-center gap-1.5 ${theme.button} text-white px-3 py-1.5 rounded-lg text-sm font-medium shadow-sm transition-colors`}>
-          <Download size={15} /> Descargar CSV
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => handleExport("excel")} disabled={!!exporting || filtered.length === 0}
+            className={`flex items-center gap-1.5 ${theme.button} text-white px-3 py-1.5 rounded-lg text-sm font-medium shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}>
+            <Download size={15} /> {exporting === "excel" ? "Generando..." : "Exportar Excel"}
+          </button>
+          <button onClick={() => handleExport("pdf")} disabled={!!exporting || filtered.length === 0}
+            className={`flex items-center gap-1.5 bg-white border px-3 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isAdmin ? "text-emerald-700 border-emerald-600 hover:bg-emerald-50" : "text-blue-700 border-blue-600 hover:bg-blue-50"}`}>
+            <FileText size={15} /> {exporting === "pdf" ? "Generando..." : "Exportar PDF"}
+          </button>
+        </div>
       </div>
+
+      {exportError && (
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-xs font-medium px-3 py-2 rounded-lg">{exportError}</div>
+      )}
 
       <div className="flex flex-col md:flex-row gap-3 items-end bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
         <div className="flex items-center gap-2 text-gray-400 pb-2 md:pb-0">

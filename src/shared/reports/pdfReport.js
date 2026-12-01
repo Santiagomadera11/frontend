@@ -39,7 +39,11 @@ const drawSummary = (doc, { boxes }, width) => {
     doc.setFillColor(...(i === 0 ? GREEN_SOFT : GREEN_PALE)).rect(x, y, boxWidth, 16, "F");
     doc.setFillColor(...GREEN).rect(x, y + 16, boxWidth, 0.8, "F");
     doc.setFont("helvetica", "bold").setFontSize(7).setTextColor(...MUTED).text(box.label, x + boxWidth / 2, y + 5.5, { align: "center" });
-    doc.setFontSize(14).setTextColor(...(i === 0 ? GREEN_DARK : TEXT)).text(box.money ? money(box.value) : String(box.value), x + boxWidth / 2, y + 12.5, { align: "center" });
+    const value = box.money ? money(box.value) : String(box.value);
+    let size = 14;
+    doc.setFontSize(size);
+    while (size > 5 && doc.getTextWidth(value) > boxWidth - 4) doc.setFontSize(--size);
+    doc.setTextColor(...(i === 0 ? GREEN_DARK : TEXT)).text(value, x + boxWidth / 2, y + 12.5, { align: "center" });
   });
 };
 

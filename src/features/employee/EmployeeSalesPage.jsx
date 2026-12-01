@@ -1,4 +1,4 @@
-import { nowColombia, todayISO } from "/src/shared/utils/dateUtils";
+import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -9,6 +9,10 @@ import {
 } from "lucide-react";
 import { turnService } from "../sales/services/turnService";
 import { salesService } from "../sales/services/salesService";
+import { buildSalesReport, getSalesStats } from "../sales/utils/salesReport";
+import { formatISO } from "/src/shared/reports/reportShared";
+import { exportExcelReport } from "/src/shared/reports/excelReport";
+import { exportPdfReport } from "/src/shared/reports/pdfReport";
 import { expensesService } from "../sales/services/expensesService";
 import { SaleDetailModal } from "../sales/components/SaleDetailModal";
 import { OpenShiftModal } from "../sales/components/OpenShiftModal";
@@ -50,6 +54,7 @@ export const EmployeeSalesPage = () => {
   const [showOpenShiftModal, setShowOpenShiftModal] = useState(false);
   const [showCloseShiftModal, setShowCloseShiftModal] = useState(false);
   const [toast, setToast] = useState(null);
+  const [exporting, setExporting] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterEstado, setFilterEstado] = useState("todos");
   const [filterFecha, setFilterFecha] = useState(todayStr());
@@ -126,34 +131,23 @@ export const EmployeeSalesPage = () => {
     navigate("/employee/ventas/devoluciones");
   };
 
-  const handleExport = async () => {
+  const handleExport = async (type) => {
     if (!canExportSales) return;
+    setExporting(type);
     try {
-      const headers = ["N° Venta", "Fecha", "Cliente", "Productos", "Método Pago", "Total", "Estado"];
-      const rows = sales.map(sale => [
-        sale.numeroVenta,
-        sale.fechaVenta ? new Date(sale.fechaVenta).toLocaleDateString("es-CO") : "-",
-        sale.clienteNombre || "Consumidor Final",
-        (sale.detalles || []).reduce((s, d) => s + d.cantidad, 0),
-        sale.metodoPagoNombre || "-",
-        sale.total || 0,
-        sale.estadoNombre || "-"
-      ]);
-
-      const csv = [headers, ...rows]
-        .map(row => row.map(cell => `"${cell}"`).join(","))
-        .join("\n");
-
-      const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `reporte_ventas_${todayISO()}.csv`;
-      link.click();
-
+      const filtros = [
+        filterFecha ? `Ventas del ${formatISO(filterFecha)}` : "Todas las fechas",
+        filterEstado !== "todos" && `Estado: ${filterEstado}`,
+        searchTerm.trim() && `Búsqueda: "${searchTerm.trim()}"`,
+      ].filter(Boolean);
+      const report = buildSalesReport({ sales: filteredSales, stats: getSalesStats(filteredSales), period: filtros.join("  ·  ") });
+      await (type === "pdf" ? exportPdfReport : exportExcelReport)(report);
       setToast({ message: "Reporte exportado correctamente", type: "success" });
     } catch (err) {
       console.error("Error al exportar:", err);
       setToast({ message: "Error al exportar el reporte", type: "error" });
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -249,12 +243,17 @@ export const EmployeeSalesPage = () => {
           )}
 
           {canExportSales && (
-            <button
-              onClick={handleExport}
-              className="px-4 py-2 rounded-lg font-bold shadow-sm text-xs flex items-center gap-1.5 transition-all bg-indigo-600 hover:bg-indigo-700 text-white"
-            >
-              <FileDown size={16} /> Reporte
-            </button>
+            [["excel", "Excel", FileDown], ["pdf", "PDF", FileText]].map(([type, label, Icon]) => (
+              <button
+                key={type}
+                onClick={() => handleExport(type)}
+                disabled={!!exporting || filteredSales.length === 0}
+                title={`Descargar en ${label} las ventas de la lista`}
+                className="px-4 py-2 rounded-lg font-bold shadow-sm text-xs flex items-center gap-1.5 transition-all bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Icon size={16} /> {exporting === type ? "Generando..." : `Reporte ${label}`}
+              </button>
+            ))
           )}
 
           <button

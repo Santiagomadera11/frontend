@@ -1,14 +1,16 @@
-import { todayISO } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   TrendingUp, DollarSign, Package, AlertCircle,
-  Download, Award, Stethoscope, BarChart3, Pencil, Check, X as XIcon, Eye, History,
+  Download, Award, Stethoscope, BarChart3, Pencil, Check, X as XIcon, Eye, History, FileText,
 } from "lucide-react";
 import {
   BarChart, Bar, PieChart, Pie, Cell, LabelList,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { apiClient } from "../../../shared/utils/apiClient";
+import { exportExcelReport } from "/src/shared/reports/excelReport";
+import { exportPdfReport } from "/src/shared/reports/pdfReport";
+import { buildDoctorHistoryReport, buildDoctorsReport, buildEmployeesReport } from "./utils/performanceReports";
 
 const API = "/api";
 const getAuthHeaders = () => ({
@@ -39,6 +41,8 @@ export const SalesPerformanceReportsPage = () => {
   const [metaInput, setMetaInput] = useState("");
   const [savingMeta, setSavingMeta] = useState(false);
   const [historialMedico, setHistorialMedico] = useState(null);
+  const [exporting, setExporting] = useState(null);
+  const [exportError, setExportError] = useState("");
 
   const currentUser = JSON.parse(sessionStorage.getItem("syspharma_user") || '{"rol":""}');
   const isAdmin = (currentUser?.rol || "").toLowerCase().trim() === "administrador";
@@ -138,74 +142,37 @@ export const SalesPerformanceReportsPage = () => {
       .sort((a, b) => `${b.fecha || ""}${b.hora || ""}`.localeCompare(`${a.fecha || ""}${a.hora || ""}`));
   }, [citas, historialMedico]);
 
-  const handleDownloadHistorialCSV = () => {
-    if (!historialMedico || !historialCitas.length) return;
-    const headers = ["Fecha", "Hora", "Paciente", "Servicio", "Precio", "Estado"];
-    const rows = historialCitas.map(c => [
-      c.fecha ? c.fecha.substring(0, 10) : "",
-      c.hora || "",
-      c.pacienteNombre || "",
-      c.servicioNombre || "",
-      c.precio || 0,
-      c.estadoNombre || "",
-    ]);
-    const csvContent = "data:text/csv;charset=utf-8,﻿"
-      + [headers.join(","), ...rows.map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `historial_${(historialMedico.nombreMedico || "medico").replace(/\s+/g, "_")}_${todayISO()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const handleDownloadCSV = () => {
-    if (activeTab === "empleados") {
-      if (!employeesSummary.length) {
-        alert("No hay datos para exportar");
-        return;
-      }
-      const headers = ["Empleado", "Total Ventas", "Total Gastos", "Total Turnos"];
-      const rows = employeesSummary.map(e => [
-        e.userName || "",
-        e.totalVentas || 0,
-        e.totalGastos || 0,
-        e.totalTurnos || 0
-      ]);
-
-      const csvContent = "data:text/csv;charset=utf-8,﻿"
-        + [headers.join(","), ...rows.map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(","))].join("\n");
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `rendimiento_empleados_${todayISO()}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } else {
-      if (!medicosSummary.length) {
-        alert("No hay datos para exportar");
-        return;
-      }
-      const headers = ["Médico", "Total Servicios", "Total Ingresos"];
-      const rows = medicosSummary.map(m => [
-        m.nombreMedico || "",
-        m.totalServicios || 0,
-        m.totalIngresos || 0
-      ]);
-
-      const csvContent = "data:text/csv;charset=utf-8,﻿"
-        + [headers.join(","), ...rows.map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(","))].join("\n");
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `productividad_medica_${todayISO()}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+  const handleExport = async (type, report) => {
+    setExporting(type);
+    setExportError("");
+    try {
+      await (type === "pdf" ? exportPdfReport : exportExcelReport)(report);
+    } catch (err) {
+      console.error("Error exportando reporte:", err);
+      setExportError(`No se pudo generar el ${type === "pdf" ? "PDF" : "Excel"}`);
+    } finally {
+      setExporting(null);
     }
   };
+
+  const buildTabReport = () => activeTab === "empleados"
+    ? buildEmployeesReport({ employees: employeesSummary, metaVentas })
+    : buildDoctorsReport({ doctors: medicosSummary });
+
+  const hasTabData = (activeTab === "empleados" ? employeesSummary : medicosSummary).length > 0;
+
+  const renderExportButtons = (getReport, enabled) => (
+    <>
+      <button onClick={() => handleExport("excel", getReport())} disabled={!enabled || !!exporting}
+        className={`flex items-center gap-1.5 ${theme.button} text-white px-3 py-1.5 rounded-lg text-sm font-medium shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}>
+        <Download size={15} /> {exporting === "excel" ? "Generando..." : "Exportar Excel"}
+      </button>
+      <button onClick={() => handleExport("pdf", getReport())} disabled={!enabled || !!exporting}
+        className={`flex items-center gap-1.5 bg-white border px-3 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isAdmin ? "text-emerald-700 border-emerald-600 hover:bg-emerald-50" : "text-blue-700 border-blue-600 hover:bg-blue-50"}`}>
+        <FileText size={15} /> {exporting === "pdf" ? "Generando..." : "Exportar PDF"}
+      </button>
+    </>
+  );
 
   const topSeller = employeesSummary[0] || null;
   const totalVentasGrupo = employeesSummary.reduce((s, e) => s + e.totalVentas, 0);
@@ -233,9 +200,9 @@ export const SalesPerformanceReportsPage = () => {
             <p className="text-xs text-gray-500 mt-0.5">Análisis de desempeño de empleados y médicos</p>
           </div>
         </div>
-        <button onClick={handleDownloadCSV} className={`flex items-center gap-1.5 ${theme.button} text-white px-3 py-1.5 rounded-lg text-sm font-medium shadow-sm transition-colors`}>
-          <Download size={15} /> Descargar CSV
-        </button>
+        <div className="flex items-center gap-2">
+          {renderExportButtons(buildTabReport, hasTabData)}
+        </div>
       </div>
 
       <div className="flex gap-2 bg-white p-1.5 rounded-xl shadow-sm border border-gray-100">
@@ -251,6 +218,12 @@ export const SalesPerformanceReportsPage = () => {
           </button>
         ))}
       </div>
+
+      {exportError && (
+        <div role="alert" className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-xs font-medium px-3 py-2 rounded-lg">
+          <AlertCircle size={14} /> {exportError}
+        </div>
+      )}
 
       {loading && <div className="text-center py-8 text-gray-400">Cargando datos...</div>}
 
@@ -531,10 +504,10 @@ export const SalesPerformanceReportsPage = () => {
             </div>
 
             <div className="px-6 py-3 border-t border-gray-100 flex justify-end gap-2 flex-shrink-0">
-              <button onClick={handleDownloadHistorialCSV} disabled={!historialCitas.length}
-                className={`flex items-center gap-1.5 ${theme.button} text-white px-3 py-1.5 rounded-lg text-xs font-medium shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}>
-                <Download size={13} /> Descargar CSV
-              </button>
+              {renderExportButtons(
+                () => buildDoctorHistoryReport({ doctorName: historialMedico.nombreMedico || "Médico", citas: historialCitas }),
+                historialCitas.length > 0
+              )}
               <button onClick={() => setHistorialMedico(null)}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">
                 Cerrar

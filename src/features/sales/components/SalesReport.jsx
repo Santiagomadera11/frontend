@@ -5,7 +5,7 @@ import {
   TrendingUp, DollarSign, Package, Users 
 } from "lucide-react";
 import { salesService } from "../services/salesService";
-import { buildSalesReport } from "../utils/salesReport";
+import { buildSalesReport, getSalesStats } from "../utils/salesReport";
 import { exportExcelReport } from "/src/shared/reports/excelReport";
 import { exportPdfReport } from "/src/shared/reports/pdfReport";
 import { ToastNotification } from "../../../shared/ui/ToastNotification";
@@ -44,18 +44,7 @@ export const SalesReport = () => {
     });
   }, [sales, startDate, endDate]);
 
-  const validSales = useMemo(() => filteredSales.filter(s => s.estadoId !== 3), [filteredSales]);
-
-  const stats = useMemo(() => {
-    const total = validSales.reduce((sum, s) => sum + (s.total || 0), 0);
-    const subtotal = validSales.reduce((sum, s) => sum + (s.subtotal || 0), 0);
-    const iva = validSales.reduce((sum, s) => sum + (s.iva || 0), 0);
-    const count = validSales.length;
-    const items = validSales.reduce((sum, s) =>
-      sum + (s.detalles || []).reduce((a, d) => a + d.cantidad, 0), 0);
-
-    return { total, subtotal, iva, count, items };
-  }, [validSales]);
+  const stats = useMemo(() => getSalesStats(filteredSales), [filteredSales]);
 
   const fmt = (v) => new Intl.NumberFormat("es-CO", { 
     style: "currency", currency: "COP", maximumFractionDigits: 0 

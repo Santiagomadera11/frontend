@@ -11,6 +11,7 @@ import {
 import { apiClient } from "../../shared/utils/apiClient";
 import { turnService } from "../sales/services/turnService";
 import { OpenShiftModal } from "../sales/components/OpenShiftModal";
+import { Pagination } from "../../shared/ui/Pagination";
 
 const EMPLOYEE_ACCENT = "#3B7DDE";
 
@@ -20,6 +21,7 @@ const getAuthHeaders = () => ({
 });
 
 const LOW_STOCK_THRESHOLD = 15;
+const AGENDA_PER_PAGE = 5;
 
 const parseToMinutes = (hhmm) => {
   if (!hhmm) return Infinity;
@@ -28,6 +30,7 @@ const parseToMinutes = (hhmm) => {
 };
 
 export const DashboardEmpleado = () => {
+  const [agendaPage, setAgendaPage] = useState(1);
   const navigate = useNavigate();
   const currentUser = useMemo(
     () => JSON.parse(sessionStorage.getItem("syspharma_user") || '{"nombre":"Empleado"}'), []);
@@ -72,6 +75,10 @@ export const DashboardEmpleado = () => {
     citas.filter(c => c.fecha === todayStr && (c.estadoNombre || "").toLowerCase() !== "cancelada")
       .sort((a, b) => a.hora.localeCompare(b.hora)),
     [citas, todayStr]);
+
+  const totalAgendaPages = Math.ceil(citasHoy.length / AGENDA_PER_PAGE);
+  const currentAgendaPage = Math.min(agendaPage, Math.max(totalAgendaPages, 1));
+  const agendaItems = citasHoy.slice((currentAgendaPage - 1) * AGENDA_PER_PAGE, currentAgendaPage * AGENDA_PER_PAGE);
 
   const pendingConfirmations = citasHoy.filter(c =>
     (c.estadoNombre || "").toLowerCase().includes("confirmar")).length;
@@ -225,7 +232,7 @@ export const DashboardEmpleado = () => {
                 ) : citasHoy.length === 0 ? (
                   <div className="p-6 text-center text-gray-400 text-sm">No hay citas programadas para hoy.</div>
                 ) : (
-                  citasHoy.map(apt => {
+                  agendaItems.map(apt => {
                     const isPast = parseToMinutes(apt.hora) < nowMinutes &&
                       (apt.estadoNombre || "").toLowerCase() !== "en curso";
                     return (
@@ -250,6 +257,16 @@ export const DashboardEmpleado = () => {
                   })
                 )}
               </div>
+              {!loading && totalAgendaPages > 1 && (
+                <Pagination
+                  currentPage={currentAgendaPage}
+                  totalPages={totalAgendaPages}
+                  onPageChange={setAgendaPage}
+                  totalItems={citasHoy.length}
+                  itemsPerPage={AGENDA_PER_PAGE}
+                  accentColor="blue"
+                />
+              )}
             </div>
           </div>
 
