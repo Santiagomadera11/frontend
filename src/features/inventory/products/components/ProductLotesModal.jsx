@@ -115,6 +115,7 @@ export const ProductLotesModal = ({ isOpen, onClose, product }) => {
                         <th className="py-2 px-4 text-[10px] font-bold uppercase tracking-wider">Lote</th>
                         <th className="py-2 px-4 text-[10px] font-bold uppercase tracking-wider">Vencimiento</th>
                         <th className="py-2 px-4 text-[10px] font-bold uppercase tracking-wider text-center">Disponible</th>
+                        <th className="py-2 px-4 text-[10px] font-bold uppercase tracking-wider text-right">Costo / Venta</th>
                         <th className="py-2 px-4 text-[10px] font-bold uppercase tracking-wider text-center">Estado</th>
                       </tr>
                     </thead>
@@ -132,6 +133,12 @@ export const ProductLotesModal = ({ isOpen, onClose, product }) => {
                               {l.fechaVencimiento ? new Date(l.fechaVencimiento + "T00:00:00").toLocaleDateString("es-CO") : "-"}
                             </td>
                             <td className="py-3 px-4 text-xs font-black text-center text-gray-900">{l.cantidadDisponible}</td>
+                            <td className="py-3 px-4 text-[11px] text-right tabular-nums whitespace-nowrap">
+                              <span className="block text-gray-500">${Number(l.costoUnitario || 0).toLocaleString("es-CO")}</span>
+                              {l.precioVenta != null && (
+                                <span className="block font-bold text-gray-900">${Number(l.precioVenta).toLocaleString("es-CO")} <span className="font-normal text-gray-400">({l.porcentajeGanancia}%)</span></span>
+                              )}
+                            </td>
                             <td className="py-3 px-4 text-center">{getStatusBadge(l.estado)}</td>
                           </tr>
                         );
