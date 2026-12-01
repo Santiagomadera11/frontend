@@ -46,14 +46,12 @@ export const InvoiceSummaryCards = ({ compras, activeFilter = null, onSelect }) 
           </>
         );
 
-        return onSelect ? (
+        return (
           <button key={key} type="button" aria-pressed={isActive}
             onClick={() => onSelect(isActive ? null : key)}
             className={`${base} hover:shadow-md transition-shadow duration-200 ${isActive ? style.active : "border-gray-200 shadow-sm"}`}>
             {content}
           </button>
-        ) : (
-          <div key={key} className={`${base} border-gray-200 shadow-sm`}>{content}</div>
         );
       })}
     </div>
