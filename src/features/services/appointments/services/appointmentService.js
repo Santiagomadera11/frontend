@@ -77,6 +77,11 @@ export const appointmentService = {
     }
   },
 
+  getStatuses: async () => {
+    const res = await apiClient.get(`${APPOINTMENTS_ENDPOINT}/estados`);
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
   getAppointments: async (desde) => {
     try {
       const res = await apiClient.get(APPOINTMENTS_ENDPOINT, desde ? { params: { desde } } : undefined);

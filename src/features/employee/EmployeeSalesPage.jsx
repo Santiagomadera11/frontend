@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Search, Plus, Eye, ChevronLeft, ChevronRight,
   ShoppingCart, DollarSign, Clock, TrendingDown, Receipt,
-  RotateCcw, FileDown, FileText, Calendar as CalendarIcon
+  RotateCcw, FileDown, FileText, Calendar as CalendarIcon, X
 } from "lucide-react";
 import { turnService } from "../sales/services/turnService";
 import { salesService } from "../sales/services/salesService";
@@ -21,6 +21,7 @@ import { OpenShiftModal } from "../sales/components/OpenShiftModal";
 import { CloseShiftModal } from "../sales/components/CloseShiftModal";
 import ExpenseFormModal from "../services/appointments/components/ExpenseFormModal";
 import { ToastNotification } from "../../shared/ui/ToastNotification";
+import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 
 const fmt = (v) =>
   new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(v || 0);
@@ -30,6 +31,9 @@ const toLocalDateStr = (value) => {
   if (Number.isNaN(d.getTime())) return "";
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+
+const ESTADOS_NO_ANULABLES = ["anulada", "devolucion"];
+const normalizeEstado = (estado) => (estado || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
 const todayStr = () => toLocalDateStr(nowColombia());
 
@@ -48,6 +52,7 @@ export const EmployeeSalesPage = () => {
   const canCreateSale   = hasPerm("sales.create");
   const canReturnSale   = hasPerm("sales.return");
   const canExportSales  = hasPerm("sales.export");
+  const canCancelSale   = hasPerm("sales.cancel");
 
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,6 +62,7 @@ export const EmployeeSalesPage = () => {
   const [showCloseShiftModal, setShowCloseShiftModal] = useState(false);
   const [toast, setToast] = useState(null);
   const [exporting, setExporting] = useState(null);
+  const [saleToCancel, setSaleToCancel] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterEstado, setFilterEstado] = useState("todos");
   const [filterFecha, setFilterFecha] = useState(todayStr());
@@ -150,6 +156,19 @@ export const EmployeeSalesPage = () => {
       setToast({ message: "Error al exportar el reporte", type: "error" });
     } finally {
       setExporting(null);
+    }
+  };
+
+  const confirmCancelSale = async () => {
+    const sale = saleToCancel;
+    setSaleToCancel(null);
+    try {
+      await salesService.anular(sale.id);
+      setToast({ message: "Venta anulada correctamente", type: "success" });
+      loadSales();
+      loadTurno();
+    } catch (err) {
+      setToast({ message: err?.response?.data?.message || "No se pudo anular la venta", type: "error" });
     }
   };
 
@@ -362,8 +381,8 @@ export const EmployeeSalesPage = () => {
           <table className="w-full text-left border-collapse text-xs 2xl:text-sm">
             <thead className="bg-employee-600 text-white uppercase">
               <tr>
-                {["#", "Fecha", "Origen", "Cliente", "Items", "Pago", "Total", "Estado", "Ver"].map(h => (
-                  <th key={h} className={`px-2 2xl:px-3 py-3 text-[10px] 2xl:text-[11px] font-semibold tracking-wider ${h === "Total" ? "text-right" : ["Items", "Estado", "Ver"].includes(h) ? "text-center" : ""}`}>{h}</th>
+                {["#", "Fecha", "Origen", "Cliente", "Items", "Pago", "Total", "Estado", "Acciones"].map(h => (
+                  <th key={h} className={`px-2 2xl:px-3 py-3 text-[10px] 2xl:text-[11px] font-semibold tracking-wider ${h === "Total" ? "text-right" : ["Items", "Estado", "Acciones"].includes(h) ? "text-center" : ""}`}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -404,14 +423,25 @@ export const EmployeeSalesPage = () => {
                           {sale.estadoNombre}
                         </span>
                       </td>
-                      <td className="px-2 2xl:px-3 py-3 text-center">
-                        <button
-                          onClick={() => { setSelectedSale(sale); setIsSaleDetailOpen(true); }}
-                          title="Ver detalle"
-                          className="bg-employee-50 hover:bg-employee-100 text-employee-600 p-1.5 rounded-md border border-employee-200"
-                        >
-                          <Eye size={16} />
-                        </button>
+                      <td className="px-2 2xl:px-3 py-3 whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            onClick={() => { setSelectedSale(sale); setIsSaleDetailOpen(true); }}
+                            title="Ver detalle"
+                            className="p-1.5 rounded-md text-blue-600 hover:bg-blue-50 transition-colors"
+                          >
+                            <Eye size={16} />
+                          </button>
+                          {canCancelSale && !ESTADOS_NO_ANULABLES.includes(normalizeEstado(sale.estadoNombre)) && (
+                            <button
+                              onClick={() => setSaleToCancel(sale)}
+                              title="Anular venta"
+                              className="p-1.5 rounded-md text-red-600 hover:bg-red-50 transition-colors"
+                            >
+                              <X size={16} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -445,6 +475,17 @@ export const EmployeeSalesPage = () => {
         onClose={() => setIsExpenseModalOpen(false)}
         onSave={handleSaveExpense}
       />
+      <ConfirmDialog
+        open={!!saleToCancel}
+        title={saleToCancel ? `Anular venta "${saleToCancel.numeroVenta}"` : ""}
+        message={saleToCancel ? `¿Estás seguro? Se devolverá el stock y se descontará ${fmt(saleToCancel.total)}.` : ""}
+        subMessage="Esta acción no se puede deshacer."
+        confirmText="Anular"
+        danger
+        onCancel={() => setSaleToCancel(null)}
+        onConfirm={confirmCancelSale}
+      />
+
       {toast && <ToastNotification message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
   );
