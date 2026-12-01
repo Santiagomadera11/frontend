@@ -21,7 +21,10 @@ import {
   X,
   Settings,
   DollarSign,
+  Trash2,
 } from "lucide-react";
+import { ToastNotification } from "../../shared/ui/ToastNotification";
+import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 
 const todayStr = () => {
   const d = nowColombia();
@@ -60,6 +63,9 @@ export const EmployeeAppointmentsPage = () => {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [editingAppointment, setEditingAppointment] = useState(null);
   const [statusMenuFor, setStatusMenuFor] = useState(null);
+  const [statuses, setStatuses] = useState([]);
+  const [appointmentToDelete, setAppointmentToDelete] = useState(null);
+  const [toast, setToast] = useState(null);
   const isMountedRef = useRef(false);
   const isLoadingRef = useRef(false);
 
@@ -102,6 +108,35 @@ export const EmployeeAppointmentsPage = () => {
     if (activeTab === "calendario" && !canCalendar && canList) setActiveTab("citas");
     if (activeTab === "citas" && !canList && canCalendar) setActiveTab("calendario");
   }, [activeTab, canCalendar, canList]);
+
+  useEffect(() => {
+    if (!canStatus) return;
+    // "Pagada" la asigna el sistema al cobrar la cita.
+    appointmentService.getStatuses()
+      .then((list) => setStatuses(list.filter((s) => s.nombre.toLowerCase() !== "pagada")))
+      .catch(() => setStatuses([]));
+  }, [canStatus]);
+
+  const handleStatusChange = async (appointment, status) => {
+    setStatusMenuFor(null);
+    try {
+      await appointmentService.updateAppointmentStatus(appointment.id, status.id);
+      setToast({ message: "Estado actualizado correctamente", type: "success" });
+    } catch (err) {
+      setToast({ message: err?.response?.data?.message || "No se pudo actualizar el estado", type: "error" });
+    }
+  };
+
+  const confirmDelete = async () => {
+    const appointment = appointmentToDelete;
+    setAppointmentToDelete(null);
+    try {
+      await appointmentService.deleteAppointment(appointment.id);
+      setToast({ message: "Cita eliminada correctamente", type: "success" });
+    } catch (err) {
+      setToast({ message: err?.response?.data?.message || "No se pudo eliminar la cita", type: "error" });
+    }
+  };
 
   const ingresosCitasHoy = useMemo(() => {
     const now = nowColombia();
@@ -396,7 +431,7 @@ export const EmployeeAppointmentsPage = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100">
           <table className="w-full">
             <thead className="bg-employee-600 text-white">
               <tr>
@@ -448,62 +483,67 @@ export const EmployeeAppointmentsPage = () => {
                     </span>
                   </td>
                   <td className="px-4 py-2.5 text-sm">
-                    <div className="flex gap-2 items-center relative">
-                      <div className="relative">
+                    <div className="flex gap-1 items-center">
                       <button
                         onClick={() => {
                           setSelectedAppointment(appointment);
                           setIsDetailModalOpen(true);
                         }}
-                        className="p-1 text-employee-600 hover:bg-employee-50 rounded"
-                        title="Ver detalles"
+                        className="p-1.5 rounded-md text-blue-600 hover:bg-blue-50 transition-colors"
+                        title="Ver detalle"
                       >
                         <Eye size={16} />
                       </button>
+
+                      {canStatus && (
+                        <div className="relative">
+                          <button
+                            onClick={() => setStatusMenuFor(statusMenuFor === appointment.id ? null : appointment.id)}
+                            className="p-1.5 rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors"
+                            title="Cambiar estado"
+                          >
+                            <CheckCircle size={16} />
+                          </button>
+                          {statusMenuFor === appointment.id && (
+                            <div className="absolute right-0 top-full mt-2 w-44 bg-white border border-gray-100 rounded-xl shadow-xl z-20 py-2">
+                              <p className="text-[9px] font-bold uppercase text-gray-400 px-3 pb-1.5 border-b border-gray-50 tracking-wide">Cambiar estado</p>
+                              {statuses.map((status) => (
+                                <button
+                                  key={status.id}
+                                  onClick={() => handleStatusChange(appointment, status)}
+                                  className={`w-full text-left px-3 py-2 text-xs font-semibold hover:bg-gray-50 transition-colors ${
+                                    appointment.estado === status.nombre ? "text-blue-600 bg-blue-50/30" : "text-gray-600"
+                                  }`}
+                                >
+                                  {status.nombre}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
                       {canCreate && (
                         <button
                           onClick={() => {
                             setEditingAppointment(appointment);
                             setIsAppointmentModalOpen(true);
                           }}
-                          className="p-1 text-employee-600 hover:bg-employee-50 rounded"
+                          className="p-1.5 rounded-md text-yellow-600 hover:bg-yellow-50 transition-colors"
                           title="Editar"
                         >
                           <Edit size={16} />
                         </button>
                       )}
-                      </div>
 
                       {canStatus && (
                         <button
-                          onClick={() => setStatusMenuFor(statusMenuFor === appointment.id ? null : appointment.id)}
-                          className="p-1 text-gray-600 hover:bg-gray-100 rounded"
-                          title="Cambiar estado"
+                          onClick={() => setAppointmentToDelete(appointment)}
+                          className="p-1.5 rounded-md text-red-600 hover:bg-red-50 transition-colors"
+                          title="Eliminar"
                         >
-                          <Settings size={16} />
+                          <Trash2 size={16} />
                         </button>
-                      )}
-
-                      {canStatus && statusMenuFor === appointment.id && (
-                        <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-100 rounded-md shadow-md z-20">
-                          {["Confirmar Asistencia","En Consulta","Completada","No Asistió","Cancelada"].map((status) => (
-                            <button
-                              key={status}
-                              onClick={() => {
-                                try {
-                                  appointmentService.updateAppointmentStatus(appointment.id, status);
-                                } catch {
-                                  console.warn('Error updating appointment status');
-                                }
-                                loadData();
-                                setStatusMenuFor(null);
-                              }}
-                              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b last:border-0"
-                            >
-                              {status}
-                            </button>
-                          ))}
-                        </div>
                       )}
                     </div>
                   </td>
@@ -673,6 +713,19 @@ export const EmployeeAppointmentsPage = () => {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={!!appointmentToDelete}
+        title="Eliminar cita"
+        message={appointmentToDelete ? `¿Estás seguro de eliminar la cita de "${appointmentToDelete.paciente}"?` : ""}
+        subMessage="Esta acción borrará la cita permanentemente."
+        confirmText="Eliminar"
+        danger
+        onCancel={() => setAppointmentToDelete(null)}
+        onConfirm={confirmDelete}
+      />
+
+      {toast && <ToastNotification message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
   );
 };
