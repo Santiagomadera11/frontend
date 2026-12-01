@@ -39,6 +39,7 @@ export const purchaseService = {
         precioUnitario: p.precioUnitario || p.precio,
         lote: p.lote || null,
         fechaVencimiento: p.fechaVencimiento || null,
+        porcentajeGanancia: p.porcentajeGanancia ?? null,
       })),
     };
     const res = await apiClient.post(ENDPOINT, payload);
@@ -64,6 +65,7 @@ export const purchaseService = {
         precioUnitario: p.precioUnitario || p.precio,
         lote: p.lote || null,
         fechaVencimiento: p.fechaVencimiento || null,
+        porcentajeGanancia: p.porcentajeGanancia ?? null,
       })),
     };
     const res = await apiClient.put(ENDPOINT, payload);

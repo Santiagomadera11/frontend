@@ -91,6 +91,8 @@ const PurchaseModal = ({ isOpen, onClose, initialData = null, mode = "create", o
             cantidad: d.cantidad,
             precioUnitario: d.precioUnitario || d.costoUnitario || d.precio || 0,
             subtotal: d.subtotal || (d.cantidad * (d.precioUnitario || d.costoUnitario || d.precio || 0)),
+            porcentajeGanancia: d.porcentajeGanancia ?? null,
+            precioVenta: d.precioVenta ?? null,
           })));
         } catch (err) {
           console.error("Error loading purchase details:", err);
@@ -271,13 +273,15 @@ const PurchaseModal = ({ isOpen, onClose, initialData = null, mode = "create", o
                       <th className="text-left px-2 py-2 text-xs font-bold text-gray-700">Producto</th>
                       <th className="text-center px-2 py-2 text-xs font-bold text-gray-700">Cant</th>
                       <th className="text-right px-2 py-2 text-xs font-bold text-gray-700">Costo Unit.</th>
+                      <th className="text-right px-2 py-2 text-xs font-bold text-gray-700">% Gan.</th>
+                      <th className="text-right px-2 py-2 text-xs font-bold text-gray-700">Precio venta</th>
                       <th className="text-right px-2 py-2 text-xs font-bold text-gray-700">Subtotal</th>
                     </tr>
                   </thead>
                   <tbody>
                     {purchaseItems.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="px-2 py-6 text-center text-xs text-gray-400 italic">
+                        <td colSpan={6} className="px-2 py-6 text-center text-xs text-gray-400 italic">
                           Sin productos registrados
                         </td>
                       </tr>
@@ -287,6 +291,8 @@ const PurchaseModal = ({ isOpen, onClose, initialData = null, mode = "create", o
                           <td className="px-2 py-3 text-gray-800">{item.nombre}</td>
                           <td className="px-2 py-3 text-center text-gray-700">{item.cantidad}</td>
                           <td className="px-2 py-3 text-right text-gray-700">${Number(item.precioUnitario || 0).toLocaleString()}</td>
+                          <td className="px-2 py-3 text-right text-gray-700">{item.porcentajeGanancia != null ? `${item.porcentajeGanancia}%` : "-"}</td>
+                          <td className="px-2 py-3 text-right text-gray-700">{item.precioVenta != null ? `$${Number(item.precioVenta).toLocaleString()}` : "-"}</td>
                           <td className="px-2 py-3 text-right font-bold text-gray-900">${Number(item.subtotal || 0).toLocaleString()}</td>
                         </tr>
                       ))

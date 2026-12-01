@@ -6,8 +6,8 @@ import { ArrowLeft, Search, Plus, Trash2, Package, AlertCircle, Truck } from "lu
 import { productService } from "../products/services/productService";
 import { providerService } from "../providers/services/providerService";
 import { purchaseService } from "./services/purchaseService";
-import { InvoiceSummaryCards } from "./components/InvoiceSummaryCards";
 import { todayISO } from "./utils/invoiceStatus";
+import { calculateSalePrice } from "./utils/salePrice";
 import { ToastNotification } from "../../../shared/ui/ToastNotification";
 
 const emptyForm = {
@@ -34,12 +34,11 @@ export const CreatePurchasePage = () => {
   const [formData, setFormData] = useState(emptyForm);
   const [products, setProducts] = useState([]);
   const [providers, setProviders] = useState([]);
-  const [compras, setCompras] = useState([]);
-  const [comprasLoaded, setComprasLoaded] = useState(false);
   const [purchaseItems, setPurchaseItems] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState("");
   const [productCost, setProductCost] = useState("");
   const [productQuantity, setProductQuantity] = useState(1);
+  const [productMargin, setProductMargin] = useState("");
   const [productLote, setProductLote] = useState("");
   const [productFechaVencimiento, setProductFechaVencimiento] = useState("");
   const [productSearch, setProductSearch] = useState("");
@@ -63,9 +62,6 @@ export const CreatePurchasePage = () => {
       }
     };
     loadData();
-    purchaseService.getAll()
-      .then((data) => { setCompras(Array.isArray(data) ? data : []); setComprasLoaded(true); })
-      .catch(() => setNotification({ message: "No se pudo cargar el resumen de facturas", type: "error" }));
   }, []);
 
   useEffect(() => {
@@ -95,6 +91,7 @@ export const CreatePurchasePage = () => {
           subtotal: d.subtotal || (d.cantidad * (d.precioUnitario || d.costoUnitario || d.precio || 0)),
           lote: d.lote || null,
           fechaVencimiento: d.fechaVencimiento || null,
+          porcentajeGanancia: d.porcentajeGanancia ?? null,
         })));
       } catch {
         setFormErrorMsg("No se pudo cargar el detalle de la compra.");
@@ -112,12 +109,17 @@ export const CreatePurchasePage = () => {
 
   const selectedProductData = products.find((p) => String(p.id) === String(selectedProduct));
   const requiereLote = selectedProductData?.tipoProducto === "Medicamento";
+  const salePrice = calculateSalePrice(productCost, productMargin);
 
   const handleAddProduct = () => {
     setFormErrorMsg("");
     if (!selectedProduct) { setFormErrorMsg("Selecciona un producto."); return; }
     if (!productCost || Number(productCost) <= 0) { setFormErrorMsg("Ingresa un costo unitario válido mayor a 0."); return; }
     if (!productQuantity || Number(productQuantity) <= 0) { setFormErrorMsg("Ingresa una cantidad válida mayor a 0."); return; }
+
+    if (productMargin !== "" && !(Number(productMargin) >= 0 && Number(productMargin) <= 99)) {
+      setFormErrorMsg("El porcentaje de ganancia debe estar entre 0% y 99%."); return;
+    }
 
     const product = products.find((p) => String(p.id) === String(selectedProduct));
     if (!product) return;
@@ -143,6 +145,7 @@ export const CreatePurchasePage = () => {
       subtotal: cantidad * precio,
       lote: productLote || null,
       fechaVencimiento: productFechaVencimiento || null,
+      porcentajeGanancia: productMargin === "" ? null : Number(productMargin),
     }]);
     setSelectedProduct("");
     setProductSearch("");
@@ -182,6 +185,7 @@ export const CreatePurchasePage = () => {
           precioUnitario: i.precioUnitario,
           lote: i.lote || null,
           fechaVencimiento: i.fechaVencimiento || null,
+          porcentajeGanancia: i.porcentajeGanancia ?? null,
         })),
       };
 
@@ -231,12 +235,6 @@ export const CreatePurchasePage = () => {
       {formErrorMsg && (
         <div className="mx-3 mt-3 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600 font-medium flex items-center gap-2 flex-shrink-0">
           <AlertCircle size={14} /> {formErrorMsg}
-        </div>
-      )}
-
-      {comprasLoaded && (
-        <div className="px-3 pt-3 flex-shrink-0">
-          <InvoiceSummaryCards compras={compras} />
         </div>
       )}
 
@@ -299,13 +297,24 @@ export const CreatePurchasePage = () => {
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-2 items-end">
-              <div className="w-full md:w-40">
+            <div className="flex flex-col md:flex-row flex-wrap gap-2 items-end">
+              <div className="w-full md:w-24">
+                <label htmlFor="productMargin" className="block text-[9px] font-bold text-gray-400 uppercase mb-1">% Ganancia</label>
+                <input id="productMargin" type="number" min="0" max="99" step="any" placeholder="Ej: 25" value={productMargin} onChange={(e) => setProductMargin(e.target.value)}
+                  className="w-full text-xs border border-gray-300 rounded-lg px-2 py-1.5 focus:outline-none" />
+              </div>
+              <div className="w-full md:w-28">
+                <span className="block text-[9px] font-bold text-gray-400 uppercase mb-1">Precio venta</span>
+                <div className="w-full text-xs font-bold rounded-lg px-2 py-1.5 border tabular-nums" style={{ background: primaryLight, borderColor: "transparent", color: salePrice ? primary : "#9ca3af" }}>
+                  {salePrice ? fmt(salePrice) : "Sin cambio"}
+                </div>
+              </div>
+              <div className="w-full md:w-32">
                 <label className="block text-[9px] font-bold text-gray-400 uppercase mb-1">Lote{requiereLote ? " *" : ""}</label>
                 <input type="text" placeholder="Lote" value={productLote} onChange={(e) => setProductLote(e.target.value)}
                   className="w-full text-xs border border-gray-300 rounded-lg px-2 py-1.5 focus:outline-none" />
               </div>
-              <div className="w-full md:w-40">
+              <div className="w-full md:w-36">
                 <label className="block text-[9px] font-bold text-gray-400 uppercase mb-1">Fecha Venc.{requiereLote ? " *" : ""}</label>
                 <input type="date" value={productFechaVencimiento} onChange={(e) => setProductFechaVencimiento(e.target.value)}
                   className="w-full text-xs border border-gray-300 rounded-lg px-2 py-1.5 focus:outline-none" />
@@ -316,6 +325,13 @@ export const CreatePurchasePage = () => {
                 <Plus size={14} /> Agregar
               </button>
             </div>
+
+            {selectedProductData && salePrice && (
+              <p className="mt-2 text-[11px] text-gray-500">
+                Precio actual: <strong>{fmt(selectedProductData.precio)}</strong> → nuevo: <strong style={{ color: primary }}>{fmt(salePrice)}</strong>
+                {" "}(ganancia {fmt(salePrice - Number(productCost))} por unidad). Se aplicará al producto cuando la compra se marque como Recibida.
+              </p>
+            )}
           </div>
 
           <div className="flex-1 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col min-h-0">
@@ -326,6 +342,7 @@ export const CreatePurchasePage = () => {
                   <col className="w-20" />
                   <col className="w-12" />
                   <col className="w-16" />
+                  <col className="w-24" />
                   <col className="w-28" />
                   <col className="w-20" />
                   <col className="w-8" />
@@ -336,6 +353,7 @@ export const CreatePurchasePage = () => {
                     <th className="px-2 py-2 text-left">Lab</th>
                     <th className="px-2 py-2 text-center">Cant</th>
                     <th className="px-2 py-2 text-right">Costo</th>
+                    <th className="px-2 py-2 text-right">Venta</th>
                     <th className="px-2 py-2 text-center">Lote / Vence</th>
                     <th className="px-2 py-2 text-right">Subtotal</th>
                     <th className="px-2 py-2"></th>
@@ -343,7 +361,7 @@ export const CreatePurchasePage = () => {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {purchaseItems.length === 0 ? (
-                    <tr><td colSpan={7} className="px-4 py-10 text-center text-gray-400 italic">Aún no has agregado productos</td></tr>
+                    <tr><td colSpan={8} className="px-4 py-10 text-center text-gray-400 italic">Aún no has agregado productos</td></tr>
                   ) : (
                     purchaseItems.map((item) => (
                       <tr key={item.id} className="hover:bg-gray-50">
@@ -357,6 +375,14 @@ export const CreatePurchasePage = () => {
                         </td>
                         <td className="px-2 py-2 text-center text-gray-600">{item.cantidad}</td>
                         <td className="px-2 py-2 text-right text-gray-600">{fmt(item.precioUnitario)}</td>
+                        <td className="px-2 py-2 text-right">
+                          {calculateSalePrice(item.precioUnitario, item.porcentajeGanancia) ? (
+                            <>
+                              <span className="block font-bold" style={{ color: primary }}>{fmt(calculateSalePrice(item.precioUnitario, item.porcentajeGanancia))}</span>
+                              <span className="block text-[10px] text-gray-400">{item.porcentajeGanancia}%</span>
+                            </>
+                          ) : <span className="text-[10px] text-gray-400">Sin cambio</span>}
+                        </td>
                         <td className="px-2 py-2 text-center text-gray-600">
                           <span className="block truncate text-[10px]" title={`${item.lote || "Sin lote"} · ${item.fechaVencimiento || "Sin vencimiento"}`}>
                             {item.lote || "---"}{item.fechaVencimiento ? ` · ${item.fechaVencimiento}` : ""}
