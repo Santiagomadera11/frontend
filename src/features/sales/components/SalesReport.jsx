@@ -5,8 +5,9 @@ import {
   TrendingUp, DollarSign, Package, Users 
 } from "lucide-react";
 import { salesService } from "../services/salesService";
-import { exportSalesExcel } from "../utils/salesReportExcel";
-import { exportSalesPdf } from "../utils/salesReportPdf";
+import { buildSalesReport } from "../utils/salesReport";
+import { exportExcelReport } from "/src/shared/reports/excelReport";
+import { exportPdfReport } from "/src/shared/reports/pdfReport";
 import { ToastNotification } from "../../../shared/ui/ToastNotification";
 
 export const SalesReport = () => {
@@ -63,8 +64,8 @@ export const SalesReport = () => {
   const handleExport = async (type) => {
     setExporting(type);
     try {
-      const exportReport = type === "pdf" ? exportSalesPdf : exportSalesExcel;
-      await exportReport({ sales: filteredSales, stats, startDate, endDate });
+      const exportReport = type === "pdf" ? exportPdfReport : exportExcelReport;
+      await exportReport(buildSalesReport({ sales: filteredSales, stats, startDate, endDate }));
     } catch (err) {
       console.error("Error exportando ventas:", err);
       setNotification({ message: `No se pudo generar el ${type === "pdf" ? "PDF" : "Excel"}`, type: "error" });
