@@ -3,7 +3,8 @@ import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Calendar as CalendarIcon, List, Settings, Plus, Search, Eye, Edit, Trash2,
-  ChevronLeft, ChevronRight, Clock, Users, Filter, DollarSign, X, CheckCircle
+  ChevronLeft, ChevronRight, Clock, Users, Filter, DollarSign, X, CheckCircle,
+  Download, FileText
 } from "lucide-react";
 import { apiClient } from "../../../shared/utils/apiClient";
 import AppointmentFormModal from "./components/AppointmentFormModal";
@@ -14,6 +15,9 @@ import { Pagination } from "../../../shared/ui/Pagination";
 import { AvailabilityConfigPage } from "./AvailabilityConfigPage";
 import DoctorsPage from "../doctors/DoctorsPage";
 import { appointmentService } from "./services/appointmentService";
+import { ALL_DATES, buildAppointmentsReport } from "./utils/appointmentsReport";
+import { exportExcelReport } from "/src/shared/reports/excelReport";
+import { exportPdfReport } from "/src/shared/reports/pdfReport";
 
 const API_URL = "/api/Cita";
 const getAuthHeaders = () => ({
@@ -60,6 +64,7 @@ export const AppointmentsPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [range, setRange] = useState({ start: todayStr(), end: todayStr() });
   const [listPage, setListPage] = useState(1);
+  const [exporting, setExporting] = useState(null);
   const [currentDate, setCurrentDate] = useState(nowColombia());
 
   const [selectedAppointment, setSelectedAppointment] = useState(null);
@@ -141,6 +146,19 @@ export const AppointmentsPage = () => {
   const totalListPages = Math.ceil(filteredAppointments.length / ITEMS_PER_PAGE);
   const currentListPage = Math.min(listPage, Math.max(totalListPages, 1));
   const pageAppointments = filteredAppointments.slice((currentListPage - 1) * ITEMS_PER_PAGE, currentListPage * ITEMS_PER_PAGE);
+
+  const handleExport = async (type) => {
+    setExporting(type);
+    try {
+      const exportReport = type === "pdf" ? exportPdfReport : exportExcelReport;
+      await exportReport(buildAppointmentsReport({ appointments: filteredAppointments, range, searchTerm }));
+    } catch (err) {
+      console.error("Error exportando citas:", err);
+      setNotification({ message: `No se pudo generar el ${type === "pdf" ? "PDF" : "Excel"}`, type: "error" });
+    } finally {
+      setExporting(null);
+    }
+  };
 
   const financialSummary = useMemo(() => {
     const ingresos = filteredAppointments
@@ -426,9 +444,35 @@ export const AppointmentsPage = () => {
               className="text-[10px] font-semibold text-gray-500 hover:text-gray-700 px-2 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
               Hoy
             </button>
-            <button onClick={() => setRange({ start: "2000-01-01", end: "2100-12-31" })}
+            <button onClick={() => setRange(ALL_DATES)}
               className={`text-[10px] font-semibold ${isEmployeePanel ? "text-blue-600 hover:text-blue-700" : "text-emerald-600 hover:text-emerald-700"} px-2 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors`}>
               Ver todas
+            </button>
+          </div>
+        </div>
+      )}
+
+      {(activeTab === "calendario" || activeTab === "citas") && (
+        <div className="bg-white p-3 rounded-xl border border-gray-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <div className={`${isEmployeePanel ? "bg-blue-50 text-blue-600" : "bg-emerald-50 text-emerald-600"} p-2 rounded-lg`}><Download size={16} /></div>
+            <div>
+              <p className="font-bold text-gray-800 text-[10px] uppercase">Reporte de citas</p>
+              <p className="text-[11px] text-gray-500">
+                {filteredAppointments.length === 0
+                  ? "No hay citas en el rango seleccionado"
+                  : `Se ${filteredAppointments.length === 1 ? "descargará 1 cita" : `descargarán ${filteredAppointments.length} citas`} del rango seleccionado${searchTerm.trim() ? ` · búsqueda: "${searchTerm.trim()}"` : ""}`}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => handleExport("excel")} disabled={!!exporting || filteredAppointments.length === 0}
+              className={`${theme.main} ${theme.hover} text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}>
+              <Download size={14} /> {exporting === "excel" ? "Generando..." : "Exportar Excel"}
+            </button>
+            <button onClick={() => handleExport("pdf")} disabled={!!exporting || filteredAppointments.length === 0}
+              className={`bg-white px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${isEmployeePanel ? "text-blue-700 border-blue-600 hover:bg-blue-50" : "text-emerald-700 border-emerald-600 hover:bg-emerald-50"}`}>
+              <FileText size={14} /> {exporting === "pdf" ? "Generando..." : "Exportar PDF"}
             </button>
           </div>
         </div>
