@@ -1,8 +1,22 @@
 import React, { useState, useEffect } from "react";
-import { X, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { X, Eye, EyeOff, AlertCircle, Check } from "lucide-react";
 import { userService } from "../services/userService";
 import { formValidations } from "../../../shared/utils/formValidations";
 import { getDocumentTypes, fetchDocumentTypes } from "../../settings/services/parameterService";
+
+const PASSWORD_RULES = [
+  { label: "6 caracteres o más", test: (v) => v.length >= 6 },
+  { label: "Una mayúscula", test: (v) => /[A-Z]/.test(v) },
+  { label: "Una minúscula", test: (v) => /[a-z]/.test(v) },
+  { label: "Un símbolo (* . @ #)", test: (v) => /[^A-Za-z0-9]/.test(v) },
+];
+
+const getErrorMessage = (error) => {
+  const data = error?.response?.data;
+  if (data?.message) return data.message;
+  if (data?.errors) return Object.values(data.errors).flat().join(" ");
+  return "Error al guardar el usuario";
+};
 
 export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -94,6 +108,7 @@ export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
     if (!formData.tipoDocumentoId) { setGeneralError("Selecciona el tipo de documento"); return false; }
     if (!formData.rolId) { setGeneralError("Selecciona un rol"); return false; }
     if (!userToEdit && !formData.password) { setGeneralError("La contraseña es obligatoria"); return false; }
+    if (!userToEdit && PASSWORD_RULES.some((rule) => !rule.test(formData.password))) { setGeneralError("La contraseña no cumple los requisitos"); return false; }
     if (!userToEdit && formData.password !== formData.confirmPassword) { setGeneralError("Las contraseñas no coinciden"); return false; }
     if (Object.values(newErrors).some(e => e)) { setGeneralError("Corrige los errores del formulario"); return false; }
 
@@ -110,7 +125,7 @@ export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
       await onSave(formData);
       onClose();
     } catch (error) {
-      setGeneralError(error?.response?.data?.message || "Error al guardar el usuario");
+      setGeneralError(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -127,6 +142,8 @@ export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
       <AlertCircle size={10} />{error}
     </div>
   ) : null;
+
+  const Hint = ({ children }) => userToEdit ? null : <p className="mt-0.5 text-[10px] text-gray-400">{children}</p>;
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
@@ -157,7 +174,7 @@ export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
               <label className={labelClass}>Número *</label>
               <input type="text" name="documento" value={formData.documento} onChange={handleChange}
                 placeholder="Ej: 12345678" className={inputClass(!!errors.documento)} required />
-              <ErrorMsg error={errors.documento} />
+              {errors.documento ? <ErrorMsg error={errors.documento} /> : <Hint>Solo números, máximo 20. No puede estar registrado.</Hint>}
             </div>
           </div>
 
@@ -166,13 +183,13 @@ export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
               <label className={labelClass}>Nombres *</label>
               <input type="text" name="nombres" value={formData.nombres} onChange={handleChange}
                 placeholder="Juan" className={inputClass(!!errors.nombres)} required />
-              <ErrorMsg error={errors.nombres} />
+              {errors.nombres ? <ErrorMsg error={errors.nombres} /> : <Hint>Solo letras.</Hint>}
             </div>
             <div>
               <label className={labelClass}>Apellidos *</label>
               <input type="text" name="apellidos" value={formData.apellidos} onChange={handleChange}
                 placeholder="Pérez" className={inputClass(!!errors.apellidos)} required />
-              <ErrorMsg error={errors.apellidos} />
+              {errors.apellidos ? <ErrorMsg error={errors.apellidos} /> : <Hint>Solo letras.</Hint>}
             </div>
           </div>
 
@@ -181,13 +198,13 @@ export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
               <label className={labelClass}>Email *</label>
               <input type="email" name="email" value={formData.email} onChange={handleChange}
                 placeholder="juan@mail.com" className={inputClass(!!errors.email)} required />
-              <ErrorMsg error={errors.email} />
+              {errors.email ? <ErrorMsg error={errors.email} /> : <Hint>Sin tildes ni ñ. No puede estar registrado.</Hint>}
             </div>
             <div>
               <label className={labelClass}>Teléfono</label>
               <input type="tel" name="telefono" value={formData.telefono} onChange={handleChange}
                 placeholder="300..." className={inputClass(!!errors.telefono)} />
-              <ErrorMsg error={errors.telefono} />
+              {errors.telefono ? <ErrorMsg error={errors.telefono} /> : <Hint>Opcional. Solo números.</Hint>}
             </div>
           </div>
 
@@ -212,7 +229,7 @@ export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div>
-              <label className={labelClass}>Contraseña {userToEdit && "(Opcional)"}</label>
+              <label className={labelClass}>Contraseña {userToEdit ? "(Opcional)" : "*"}</label>
               <div className="relative">
                 <input type={showPassword ? "text" : "password"} name="password" value={formData.password}
                   onChange={handleChange} className={inputClass()} required={!userToEdit} />
@@ -230,6 +247,25 @@ export const UserFormModal = ({ isOpen, onClose, onSave, userToEdit }) => {
               </div>
             )}
           </div>
+
+          {!userToEdit && (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5">
+            <p className="text-[10px] font-bold text-gray-600 uppercase tracking-wide mb-1.5">La contraseña debe tener</p>
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
+              {PASSWORD_RULES.map((rule) => {
+                const ok = rule.test(formData.password);
+                return (
+                  <li key={rule.label} className={`flex items-center gap-1.5 text-[11px] ${ok ? "text-emerald-600 font-medium" : "text-gray-400"}`}>
+                    <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 ${ok ? "bg-emerald-600 text-white" : "border border-gray-300"}`}>
+                      {ok && <Check size={10} />}
+                    </span>
+                    {rule.label}
+                  </li>
+                );
+              })}
+            </ul>
+            </div>
+          )}
         </form>
 
         <div className="p-3 border-t border-gray-100 bg-gray-50 rounded-b-xl flex gap-3">

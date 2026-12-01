@@ -81,19 +81,16 @@ export const UsersPage = () => {
   const handleOpenDetail = (user) => { setDetailUser(user); setIsDetailOpen(true); };
 
   const handleSaveUser = async (formData) => {
-    try {
-        if (editingUser) {
-          await userService.update({ ...formData, id: editingUser.id });
-          setNotification({ message: "Usuario actualizado correctamente", type: "success" });
-        } else {
-          await userService.create(formData);
-          setNotification({ message: "Usuario creado correctamente", type: "success" });
-        }
-        await loadUsers();
-        setIsModalOpen(false);
-    } catch {
-        setNotification({ message: "Error al guardar usuario", type: "error" });
+    // Si falla, el error llega al formulario, que lo muestra sin cerrarse.
+    if (editingUser) {
+      await userService.update({ ...formData, id: editingUser.id });
+      setNotification({ message: "Usuario actualizado correctamente", type: "success" });
+    } else {
+      await userService.create(formData);
+      setNotification({ message: "Usuario creado correctamente", type: "success" });
     }
+    await loadUsers();
+    setIsModalOpen(false);
   };
 
   const handleToggleStatus = (user) => {
