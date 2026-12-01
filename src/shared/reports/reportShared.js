@@ -1,17 +1,29 @@
-import { todayISO } from "/src/shared/utils/dateUtils";
-import logoUrl from "../../../assets/icono1.png";
+import { nowColombia, todayISO } from "/src/shared/utils/dateUtils";
+import logoUrl from "../../assets/icono1.png";
 
-export const ANULADA_ID = 3;
+/*
+ * Estructura de un reporte (la usan excelReport y pdfReport):
+ *   title, fileName, period
+ *   boxes:   [{ label, value, money, span: [columnaInicial, columnaFinal] }]
+ *   columns: [{ header, pdfHeader, type: "date" | "money" | "number" | "text", align, width, pdfWidth, fit, highlight }]
+ *            La última columna es el estado.
+ *   rows:    [{ values, muted }]
+ *   footer:  { label, span, criterion, totals: { indiceColumna: valor } }
+ */
 
-export const sumCantidad = (rows) => (rows || []).reduce((sum, r) => sum + (r.cantidad || 0), 0);
-
-const formatISO = (iso) => iso.split("-").reverse().join("/");
+export const formatISO = (iso) => iso.split("-").reverse().join("/");
 
 export const getPeriod = (startDate, endDate) => {
   if (startDate && endDate) return `Del ${formatISO(startDate)} al ${formatISO(endDate)}`;
   if (startDate) return `Desde el ${formatISO(startDate)}`;
   if (endDate) return `Hasta el ${formatISO(endDate)}`;
   return "Todas las fechas";
+};
+
+export const getSubtitle = (period) => {
+  const now = nowColombia();
+  const time = now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }).replace(/\s/g, " ");
+  return `${period}  ·  Generado el ${now.toLocaleDateString("es-CO")} a las ${time}`;
 };
 
 export const getRoundLogo = async () => {
@@ -31,11 +43,11 @@ export const getRoundLogo = async () => {
   return canvas.toDataURL("image/png");
 };
 
-export const downloadBlob = (blob, extension) => {
+export const downloadBlob = (blob, fileName, extension) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `reporte_ventas_${todayISO()}.${extension}`;
+  link.download = `${fileName}_${todayISO()}.${extension}`;
   document.body.appendChild(link);
   link.click();
   link.remove();
