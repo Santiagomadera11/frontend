@@ -26,6 +26,37 @@ import {
 } from "lucide-react";
 import { ToastNotification } from "../../shared/ui/ToastNotification";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
+import { Pagination } from "../../shared/ui/Pagination";
+import { formatHora } from "../../shared/reports/reportShared";
+
+const STATUS_STYLES = {
+  pagada: { style: "bg-emerald-50 text-emerald-700", icon: DollarSign },
+  completada: { style: "bg-blue-50 text-blue-700", icon: CheckCircle },
+  confirmada: { style: "bg-sky-50 text-sky-700", icon: CheckCircle },
+  "en consulta": { style: "bg-violet-50 text-violet-700", icon: ClockIcon },
+  "confirmar asistencia": { style: "bg-amber-50 text-amber-700", icon: AlertCircle },
+  cancelada: { style: "bg-red-50 text-red-700", icon: XCircle },
+  "no asistió": { style: "bg-gray-100 text-gray-600", icon: XCircle },
+};
+
+const StatusBadge = ({ status }) => {
+  const { style, icon: Icon } = STATUS_STYLES[(status || "").toLowerCase()] || { style: "bg-gray-100 text-gray-600", icon: AlertCircle };
+  return (
+    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap ${style}`}>
+      <Icon size={12} /> {status}
+    </span>
+  );
+};
+
+const SummaryCard = ({ icon: Icon, label, value }) => (
+  <div className="bg-white p-3 rounded-xl border border-gray-100 shadow-sm flex items-center gap-2.5">
+    <div className="bg-employee-50 text-employee-600 p-2 rounded-lg"><Icon size={16} /></div>
+    <div>
+      <p className="text-[10px] font-semibold uppercase text-gray-400 tracking-wide">{label}</p>
+      <p className="text-base font-bold text-gray-900">{value}</p>
+    </div>
+  </div>
+);
 
 const todayStr = () => {
   const d = nowColombia();
@@ -140,43 +171,16 @@ export const EmployeeAppointmentsPage = () => {
     }
   };
 
-  const ingresosCitasHoy = useMemo(() => {
-    const now = nowColombia();
-    const hoy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    return appointments
-      .filter(a => (a.estadoNombre || "").toLowerCase() === "pagada" && (a.fecha || "").slice(0, 10) === hoy)
-      .reduce((s, a) => s + (Number(a.precio) || 0), 0);
+  const resumenHoy = useMemo(() => {
+    const hoy = todayStr();
+    const citas = appointments.filter((a) => (a.fecha || "").slice(0, 10) === hoy);
+    const con = (...estados) => citas.filter((a) => estados.includes((a.estadoNombre || "").toLowerCase()));
+    return {
+      ingresos: con("pagada").reduce((s, a) => s + (Number(a.precio) || 0), 0),
+      total: citas.length,
+      porAtender: con("confirmar asistencia", "confirmada", "en consulta").length,
+    };
   }, [appointments]);
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Confirmada":
-        return "bg-emerald-100 text-emerald-700";
-      case "Pendiente":
-        return "bg-yellow-100 text-yellow-700";
-      case "Cancelada":
-        return "bg-red-100 text-red-700";
-      case "Completada":
-        return "bg-employee-100 text-employee-700";
-      default:
-        return "bg-gray-100 text-gray-700";
-    }
-  };
-
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case "Confirmada":
-        return <CheckCircle size={14} className="inline" />;
-      case "Pendiente":
-        return <AlertCircle size={14} className="inline" />;
-      case "Cancelada":
-        return <XCircle size={14} className="inline" />;
-      case "Completada":
-        return <CheckCircle size={14} className="inline" />;
-      default:
-        return null;
-    }
-  };
 
   const getDaysInMonth = (date) => {
     return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
@@ -238,7 +242,7 @@ export const EmployeeAppointmentsPage = () => {
       <div className="space-y-2">
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-lg font-bold text-gray-800">
+            <h2 className="text-sm font-bold text-gray-800 first-letter:uppercase">
               {currentDate.toLocaleDateString("es-ES", {
                 month: "long",
                 year: "numeric",
@@ -299,7 +303,7 @@ export const EmployeeAppointmentsPage = () => {
         </div>
 
         {selectedDate && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
             <div className="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold text-gray-800">
@@ -338,17 +342,12 @@ export const EmployeeAppointmentsPage = () => {
                         <h3 className="font-semibold text-gray-800">
                           {appointment.paciente}
                         </h3>
-                        <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(appointment.estado)}`}
-                        >
-                          {getStatusIcon(appointment.estado)}
-                          <span className="ml-1">{appointment.estado}</span>
-                        </span>
+                        <StatusBadge status={appointment.estado} />
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-sm text-gray-600">
                         <div className="flex items-center gap-2">
                           <Clock size={14} />
-                          {appointment.hora}
+                          {formatHora(appointment.hora)}
                         </div>
                         <div className="flex items-center gap-2">
                           <User size={14} />
@@ -395,97 +394,75 @@ export const EmployeeAppointmentsPage = () => {
     });
 
     const totalPages = Math.max(1, Math.ceil(sorted.length / itemsPerPage));
-    const indexOfLast = currentPage * itemsPerPage;
-    const indexOfFirst = indexOfLast - itemsPerPage;
-    const currentItems = sorted.slice(indexOfFirst, indexOfLast);
-
-    const nextPage = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
-    const prevPage = () => setCurrentPage((p) => Math.max(1, p - 1));
+    const page = Math.min(currentPage, totalPages);
+    const currentItems = sorted.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
     return (
-      <div className="space-y-4">
-        <div className="flex gap-2">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+        <div className="p-3 border-b border-gray-100 flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search
-              size={18}
-              className="absolute left-3 top-3 text-gray-400"
-            />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               placeholder="Buscar por nombre, teléfono o email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-300"
+              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-employee-500 focus:ring-1 focus:ring-employee-500"
             />
           </div>
-          <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2 py-1">
-            <Calendar size={13} className="text-gray-400 flex-shrink-0" />
-            <input type="date" value={filterFecha}
+          <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-3 py-2">
+            <Calendar size={14} className="text-gray-400 flex-shrink-0" />
+            <input type="date" aria-label="Fecha" value={filterFecha}
               onChange={(e) => setFilterFecha(e.target.value)}
               className="text-xs font-medium text-gray-700 outline-none bg-transparent" />
-            {filterFecha && (
-              <button onClick={() => setFilterFecha("")}
-                title="Ver todas las fechas"
-                className="text-[10px] font-semibold text-employee-600 hover:text-employee-700 px-1.5 border-l border-gray-200">
-                Ver todas
-              </button>
-            )}
+            <button onClick={() => setFilterFecha(filterFecha ? "" : todayStr())}
+              className="text-[11px] font-semibold text-employee-600 hover:text-employee-700 pl-2 border-l border-gray-200 whitespace-nowrap">
+              {filterFecha ? "Ver todas" : "Ver hoy"}
+            </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-          <table className="w-full">
+        <div className="overflow-x-auto lg:overflow-visible">
+          <table className="w-full min-w-[640px]">
             <thead className="bg-employee-600 text-white">
               <tr>
-                <th className="px-4 py-2.5 text-left text-sm font-semibold">
-                  Paciente
-                </th>
-                <th className="px-4 py-2.5 text-left text-sm font-semibold">
-                  Fecha
-                </th>
-                <th className="px-4 py-2.5 text-left text-sm font-semibold">
-                  Hora
-                </th>
-                <th className="px-4 py-2.5 text-left text-sm font-semibold">
-                  Médico
-                </th>
-                <th className="px-4 py-2.5 text-left text-sm font-semibold">
-                  Estado
-                </th>
-                <th className="px-4 py-2.5 text-left text-sm font-semibold">
-                  Acciones
-                </th>
+                {["Paciente", "Fecha", "Hora", "Médico", "Estado"].map((h) => (
+                  <th key={h} className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide">{h}</th>
+                ))}
+                <th className="px-4 py-2.5 text-center text-[11px] font-semibold uppercase tracking-wide">Acciones</th>
               </tr>
             </thead>
             <tbody>
+              {currentItems.length === 0 && (
+                <tr>
+                  <td colSpan="6" className="p-8 text-center text-sm text-gray-400">
+                    No hay citas {filterFecha ? "para esta fecha" : "registradas"}{searchTerm ? " con esa búsqueda" : ""}.
+                  </td>
+                </tr>
+              )}
               {currentItems.map((appointment) => (
                 <tr
                   key={appointment.id}
                   className="border-t border-gray-100 hover:bg-gray-50"
                 >
-                  <td className="px-4 py-2.5 text-sm text-gray-800">
+                  <td className="px-4 py-2.5 text-xs font-semibold text-gray-900">
                     {appointment.paciente}
                   </td>
-                  <td className="px-4 py-2.5 text-sm text-gray-600">
+                  <td className="px-4 py-2.5 text-xs text-gray-600">
                     {parseLocalDate(appointment.fecha).toLocaleDateString("es-ES")}
                   </td>
-                  <td className="px-4 py-2.5 text-sm text-gray-600">
-                    {appointment.hora}
+                  <td className="px-4 py-2.5 text-xs text-gray-600">
+                    {formatHora(appointment.hora)}
                   </td>
-                  <td className="px-4 py-2.5 text-sm text-gray-600">
+                  <td className="px-4 py-2.5 text-xs text-gray-600">
                     {doctors.find((d) => d.id === appointment.doctorId)
                       ?.nombre || "N/A"}
                   </td>
                   <td className="px-4 py-2.5 text-sm">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1 ${getStatusColor(appointment.estado)}`}
-                    >
-                      {getStatusIcon(appointment.estado)}
-                      {appointment.estado}
-                    </span>
+                    <StatusBadge status={appointment.estado} />
                   </td>
                   <td className="px-4 py-2.5 text-sm">
-                    <div className="flex gap-1 items-center">
+                    <div className="flex gap-1 items-center justify-center">
                       <button
                         onClick={() => {
                           setSelectedAppointment(appointment);
@@ -555,141 +532,78 @@ export const EmployeeAppointmentsPage = () => {
           </table>
         </div>
 
-        <div className="bg-gray-50 px-4 py-3 flex items-center justify-between border-t border-gray-100">
-          <span className="text-xs text-gray-500">
-            Página {currentPage} de {totalPages} ({sorted.length} total)
-          </span>
-          <div className="flex gap-2">
-            <button
-              onClick={prevPage}
-              disabled={currentPage === 1}
-              className="p-1.5 text-gray-600 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed rounded transition-colors"
-              title="Anterior"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={nextPage}
-              disabled={currentPage === totalPages}
-              className="p-1.5 text-gray-600 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed rounded transition-colors"
-              title="Siguiente"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          onPageChange={(next) => { setCurrentPage(next); setStatusMenuFor(null); }}
+          totalItems={sorted.length}
+          itemsPerPage={itemsPerPage}
+          accentColor="blue"
+          className="rounded-b-xl"
+        />
       </div>
     );
   };
 
-  return (
-    <div className="flex flex-col h-full bg-gray-50">
-      <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-        <div className="flex gap-2">
-          {canCalendar && (
-            <button
-              onClick={() => setActiveTab("calendario")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === "calendario"
-                  ? "text-employee-600 border-employee-600"
-                  : "text-gray-600 border-transparent hover:text-gray-800"
-              }`}
-            >
-              <Calendar size={16} />
-              Calendario
-            </button>
-          )}
-          {canList && (
-            <button
-              onClick={() => setActiveTab("citas")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === "citas"
-                  ? "text-employee-600 border-employee-600"
-                  : "text-gray-600 border-transparent hover:text-gray-800"
-              }`}
-            >
-              <List size={16} />
-              Lista de Citas
-            </button>
-          )}
-          {hasPerm("appointments.availability") && (
-            <button
-              onClick={() => setActiveTab("disponibilidad")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === "disponibilidad"
-                  ? "text-employee-600 border-employee-600"
-                  : "text-gray-600 border-transparent hover:text-gray-800"
-              }`}
-            >
-              <Settings size={16} />
-              Disponibilidad
-            </button>
-          )}
-          {hasPerm("appointments.doctors.view") && (
-            <button
-              onClick={() => setActiveTab("medicos")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === "medicos"
-                  ? "text-employee-600 border-employee-600"
-                  : "text-gray-600 border-transparent hover:text-gray-800"
-              }`}
-            >
-              <User size={16} />
-              Médicos
-            </button>
-          )}
-          {hasPerm("appointments.finance") && (
-            <button
-              onClick={() => setActiveTab("caja")}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === "caja"
-                  ? "text-employee-600 border-employee-600"
-                  : "text-gray-600 border-transparent hover:text-gray-800"
-              }`}
-            >
-              <Wallet size={16} />
-              Caja del consultorio
-            </button>
-          )}
-        </div>
+  const isAgenda = activeTab === "calendario" || activeTab === "citas";
+  const tabs = [
+    { id: "calendario", icon: Calendar, label: "Calendario", visible: canCalendar },
+    { id: "citas", icon: List, label: "Lista de Citas", visible: canList },
+    { id: "disponibilidad", icon: Settings, label: "Disponibilidad", visible: hasPerm("appointments.availability") },
+    { id: "medicos", icon: User, label: "Médicos", visible: hasPerm("appointments.doctors.view") },
+    { id: "caja", icon: Wallet, label: "Caja del consultorio", visible: hasPerm("appointments.finance") },
+  ];
 
-        {(activeTab === "calendario" || activeTab === "citas") && canCreate && (
+  return (
+    <div className="flex flex-col gap-4 p-4 min-h-full bg-[#f8fafc] font-sans">
+      <div className="flex justify-between items-center gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">Gestión de Citas</h1>
+          <p className="text-xs text-gray-500">Agenda y administración médica</p>
+        </div>
+        {isAgenda && canCreate && (
           <button
             onClick={() => {
               setEditingAppointment(null);
               setIsAppointmentModalOpen(true);
             }}
-            className="bg-employee-600 hover:bg-employee-700 text-white px-4 py-2 rounded-lg font-bold shadow-sm flex items-center gap-2 h-fit"
+            className="bg-employee-600 hover:bg-employee-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium shadow-sm flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
-            <Plus size={16} />
-            Nueva Cita
+            <Plus size={16} /> Nueva Cita
           </button>
         )}
       </div>
 
-      {(activeTab === "calendario" || activeTab === "citas") && (
-        <div className="px-6 pt-4">
-          <div className="bg-white p-4 rounded-xl border border-employee-200 shadow-sm flex items-center gap-3 max-w-xs">
-            <div className="bg-employee-50 text-employee-600 p-2.5 rounded-xl">
-              <DollarSign size={20} />
-            </div>
-            <div>
-              <p className="text-[10px] font-black uppercase text-gray-400 tracking-wider">Ingresos por Citas Hoy</p>
-              <p className="text-xl font-black text-gray-900">
-                {new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(ingresosCitasHoy)}
-              </p>
-            </div>
-          </div>
+      <div className="flex gap-4 border-b border-gray-200 overflow-x-auto no-scrollbar">
+        {tabs.filter((tab) => tab.visible).map(({ id, icon: Icon, label }) => (
+          <button
+            key={id}
+            onClick={() => setActiveTab(id)}
+            className={`pb-2 text-xs font-semibold uppercase tracking-wide border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
+              activeTab === id ? "text-employee-600 border-employee-600" : "text-gray-400 border-transparent hover:text-gray-600"
+            }`}
+          >
+            <Icon size={14} /> {label}
+          </button>
+        ))}
+      </div>
+
+      {isAgenda && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <SummaryCard icon={DollarSign} label="Ingresos por citas hoy"
+            value={new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(resumenHoy.ingresos)} />
+          <SummaryCard icon={Calendar} label="Citas de hoy" value={resumenHoy.total} />
+          <SummaryCard icon={ClockIcon} label="Por atender hoy" value={resumenHoy.porAtender} />
         </div>
       )}
 
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1">
         {activeTab === "calendario" && canCalendar && renderCalendar()}
         {activeTab === "citas" && canList && renderAppointmentsList()}
         {activeTab === "disponibilidad" && hasPerm("appointments.availability") && <EmployeeAvailabilityConfigPage />}
         {activeTab === "medicos" && hasPerm("appointments.doctors.view") && <EmployeeDoctorsPage />}
         {activeTab === "caja" && hasPerm("appointments.finance") && (
-          <div className="p-6"><OfficeCashPanel appointments={appointments} doctors={doctors} accentColor="blue" /></div>
+          <OfficeCashPanel appointments={appointments} doctors={doctors} accentColor="blue" />
         )}
       </div>
 

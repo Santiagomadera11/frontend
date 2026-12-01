@@ -315,7 +315,7 @@ export const ProductsPage = () => {
   }, [totalPages, currentPage]);
 
   return (
-    <div className="h-full flex flex-col p-3 sm:p-6 font-sans text-gray-800 bg-white md:bg-transparent relative overflow-hidden">
+    <div className="min-h-full flex flex-col p-3 sm:p-6 font-sans text-gray-800 bg-white md:bg-transparent relative">
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3 flex-shrink-0">
         <div>
@@ -384,15 +384,15 @@ export const ProductsPage = () => {
       )}
 
       {!loading && (
-        <div className="hidden sm:flex flex-1 bg-white rounded-lg shadow-sm border border-gray-200 flex-col overflow-hidden min-h-0">
+        <div className="hidden sm:flex flex-none bg-white rounded-lg shadow-sm border border-gray-200 flex-col">
           <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
             <span className="text-xs font-semibold text-gray-500">
               {filtered.length} producto{filtered.length !== 1 ? "s" : ""} {filterCategory !== "todas" ? `en "${filterCategory}"` : "en total"}
             </span>
           </div>
-          <div className="flex-1 overflow-auto no-scrollbar">
+          <div>
             <table className="w-full text-left border-collapse">
-              <thead className={`${theme.main} text-white sticky top-0 z-10`}>
+              <thead className={`${theme.main} text-white`}>
                 <tr>
                   <th className="py-2 px-3 sm:px-4 text-[10px] font-semibold tracking-wider uppercase w-12">#</th>
                   <th className="py-2 px-3 sm:px-4 text-[10px] font-semibold tracking-wider uppercase">Producto</th>
@@ -475,12 +475,13 @@ export const ProductsPage = () => {
             totalItems={filtered.length}
             itemsPerPage={itemsPerPage}
             accentColor={isEmployeePanel ? "blue" : "emerald"}
+            className="rounded-b-lg"
           />
         </div>
       )}
 
       {!loading && (
-        <div className="sm:hidden flex-1 flex flex-col gap-3 overflow-y-auto no-scrollbar">
+        <div className="sm:hidden flex flex-col gap-3">
           {currentItems.length > 0 ? currentItems.map((prod) => (
             <div key={prod.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3">
               <div className="flex items-start justify-between">
@@ -538,7 +539,7 @@ export const ProductsPage = () => {
             totalItems={filtered.length}
             itemsPerPage={itemsPerPage}
             accentColor={isEmployeePanel ? "blue" : "emerald"}
-            className="rounded-lg shadow-sm sticky bottom-0"
+            className="rounded-lg shadow-sm"
           />
         </div>
       )}
