@@ -125,7 +125,7 @@ const addTotals = (ws, { columns, rows, footer }) => {
     cell.font = { name: FONT, size: 11, bold: true, color: { argb: COLORS.white } };
     cell.alignment = { horizontal: columns[c - 1].align, vertical: "middle" };
   }
-  ws.mergeCells(last + 1, 1, last + 1, footer.span);
+  if (footer.span > 1) ws.mergeCells(last + 1, 1, last + 1, footer.span);
   row.getCell(1).value = footer.label;
   row.getCell(1).alignment = { horizontal: "left", vertical: "middle", indent: 1 };
 
