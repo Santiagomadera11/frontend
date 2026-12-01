@@ -24,6 +24,12 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+const startOfToday = () => {
+  const d = nowColombia();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
 export const AppointmentsPage = () => {
   const { currentUser } = useCurrentUser();
   const currentUserRole = (currentUser.rol || "Empleado").toLowerCase();
@@ -480,7 +486,7 @@ export const AppointmentsPage = () => {
             {selectedDate.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}
           </h3>
           <p className={`${isEmployeePanel ? "text-blue-100" : "text-emerald-100"} text-xs mt-0.5`}>
-            {getAppointmentsForDate(selectedDate).length} cita(s) programada(s)
+            {getAppointmentsForDate(selectedDate).length} {selectedDate < startOfToday() ? "cita(s)" : "cita(s) programada(s)"}
           </p>
         </div>
         <button onClick={() => setIsDaySummaryModalOpen(false)}
@@ -517,15 +523,19 @@ export const AppointmentsPage = () => {
       </div>
 
       <div className="bg-gray-50 px-5 py-3 border-t flex justify-between items-center">
-        <button
-          onClick={() => {
-            setIsDaySummaryModalOpen(false);
-            setEditingAppointment(null);
-            setIsAppointmentModalOpen(true);
-          }}
-          className={`text-xs font-black flex items-center gap-1 ${isEmployeePanel ? "text-blue-600 hover:text-blue-700" : "text-emerald-600 hover:text-emerald-700"}`}>
-          + Nueva cita este día
-        </button>
+        {selectedDate < startOfToday() ? (
+          <span className="text-xs text-gray-400">Este día ya pasó</span>
+        ) : (
+          <button
+            onClick={() => {
+              setIsDaySummaryModalOpen(false);
+              setEditingAppointment(null);
+              setIsAppointmentModalOpen(true);
+            }}
+            className={`text-xs font-black flex items-center gap-1 ${isEmployeePanel ? "text-blue-600 hover:text-blue-700" : "text-emerald-600 hover:text-emerald-700"}`}>
+            + Nueva cita este día
+          </button>
+        )}
         <button onClick={() => setIsDaySummaryModalOpen(false)}
           className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-200 rounded-lg transition-colors">
           Cerrar
