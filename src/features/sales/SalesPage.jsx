@@ -3,7 +3,7 @@ import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  Search, Plus, DollarSign, Eye, ChevronLeft, ChevronRight, TrendingUp, Receipt,
+  Search, Plus, DollarSign, Eye, ChevronLeft, ChevronRight, TrendingUp, PiggyBank,
   TrendingDown, RotateCcw, X, Calendar as CalendarIcon
 } from "lucide-react";
 import { salesService } from "./services/salesService";
@@ -13,7 +13,7 @@ import ExpenseFormModal from "../services/appointments/components/ExpenseFormMod
 import { ToastNotification } from "/src/shared/ui/ToastNotification";
 import { ConfirmDialog } from "/src/shared/ui/ConfirmDialog";
 import { SaleOriginBadge } from "./components/SaleOriginBadge";
-import { serviciosMontoDe, productosMontoDe } from "/src/shared/utils/ventaCalculations";
+import { gananciaDe, serviciosMontoDe, productosMontoDe } from "/src/shared/utils/ventaCalculations";
 
 const ESTADO_CONFIG = {
   completada: { label: "Completada", bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500" },
@@ -38,13 +38,14 @@ const toLocalDateStr = (value) => {
 
 const todayStr = () => toLocalDateStr(nowColombia());
 
-const KPICard = ({ icon: Icon, label, value, bg, text, accent }) => (
+const KPICard = ({ icon: Icon, label, value, bg, text, accent, hint }) => (
   <div className={`group relative overflow-hidden p-4 rounded-xl border border-gray-100 bg-white hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 ${accent}`}>
     <div className={`inline-flex p-2 rounded-lg mb-2 ${bg} ${text} group-hover:scale-110 transition-transform duration-200`}>
       <Icon size={16} />
     </div>
     <p className="text-xs text-gray-400">{label}</p>
     <h3 className="text-xl font-semibold text-gray-900 mt-0.5">{value}</h3>
+    {hint && <p className="text-[11px] text-gray-400 mt-0.5">{hint}</p>}
   </div>
 );
 
@@ -170,6 +171,13 @@ export const SalesPage = () => {
     ventasHoyValidas.reduce((s, v) => s + productosMontoDe(v), 0)
   , [ventasHoyValidas]);
 
+  const gananciaHoy = useMemo(() =>
+    ventasHoyValidas.map(gananciaDe).reduce(
+      (acc, g) => ({ ganancia: acc.ganancia + g.ganancia, sinCosto: acc.sinCosto + g.sinCosto }),
+      { ganancia: 0, sinCosto: 0 }
+    )
+  , [ventasHoyValidas]);
+
   return (
     <div className="min-h-full flex flex-col gap-4 font-sans p-3 bg-[#f8fafc]">
       <div className="flex items-center justify-between flex-shrink-0">
@@ -217,7 +225,9 @@ export const SalesPage = () => {
 
       <div className="grid grid-cols-3 gap-3 flex-shrink-0">
         <KPICard icon={DollarSign} label="Ingresos" value={fmt(ingresosHoyProductos - totalGastosHoy)} bg="bg-primary-50" text="text-primary-600" accent="before:bg-primary-500" />
-        <KPICard icon={Receipt} label="Ventas Hoy" value={ventasHoyValidas.length} bg="bg-blue-50" text="text-blue-600" accent="before:bg-blue-500" />
+        <KPICard icon={PiggyBank} label="Ganancias Hoy" value={fmt(gananciaHoy.ganancia)}
+          hint={gananciaHoy.sinCosto > 0 ? `${gananciaHoy.sinCosto} ${gananciaHoy.sinCosto === 1 ? "producto vendido sin costo registrado, no incluido" : "productos vendidos sin costo registrado, no incluidos"}` : "Precio de venta menos costo"}
+          bg="bg-blue-50" text="text-blue-600" accent="before:bg-blue-500" />
         <KPICard icon={TrendingDown} label="Gastos Hoy" value={fmt(totalGastosHoy)} bg="bg-red-50" text="text-red-600" accent="before:bg-red-500" />
       </div>
 
