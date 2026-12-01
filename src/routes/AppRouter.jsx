@@ -36,6 +36,7 @@ const EmployeeSalesPage = React.lazy(() => import("../features/employee/Employee
 const EmployeeAppointmentsPage = React.lazy(() => import("../features/employee/EmployeeAppointmentsPage").then(m => ({ default: m.EmployeeAppointmentsPage })));
 
 const ShiftHistoryReportsPage = React.lazy(() => import("../features/admin/reports/ShiftHistoryReportsPage").then(m => ({ default: m.ShiftHistoryReportsPage })));
+const DailyBalanceReportPage = React.lazy(() => import("../features/admin/reports/DailyBalanceReportPage").then(m => ({ default: m.DailyBalanceReportPage })));
 const SalesPerformanceReportsPage = React.lazy(() => import("../features/admin/reports/SalesPerformanceReportsPage").then(m => ({ default: m.SalesPerformanceReportsPage })));
 
 const MiPerfil = React.lazy(() => import("../features/profile/ClientMiPerfil"));
@@ -189,6 +190,11 @@ export const AppRouter = () => {
             </ProtectedRoute>
           } />
 
+          <Route path="reportes/balance" element={
+            <ProtectedRoute requiredPerm="reports.shifts">
+              <DailyBalanceReportPage />
+            </ProtectedRoute>
+          } />
           <Route path="reportes/turnos" element={
             <ProtectedRoute requiredPerm="reports.shifts">
               <ShiftHistoryReportsPage />
