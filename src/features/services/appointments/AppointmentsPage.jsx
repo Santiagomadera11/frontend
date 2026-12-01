@@ -10,6 +10,7 @@ import AppointmentFormModal from "./components/AppointmentFormModal";
 import AppointmentDetailModal from "./components/AppointmentDetailModal";
 import { StatusNotification } from "../../../shared/ui/StatusNotification";
 import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
+import { Pagination } from "../../../shared/ui/Pagination";
 import { AvailabilityConfigPage } from "./AvailabilityConfigPage";
 import DoctorsPage from "../doctors/DoctorsPage";
 import { appointmentService } from "./services/appointmentService";
@@ -23,6 +24,8 @@ const todayStr = () => {
   const d = nowColombia();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+
+const ITEMS_PER_PAGE = 10;
 
 const startOfToday = () => {
   const d = nowColombia();
@@ -56,6 +59,7 @@ export const AppointmentsPage = () => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [range, setRange] = useState({ start: todayStr(), end: todayStr() });
+  const [listPage, setListPage] = useState(1);
   const [currentDate, setCurrentDate] = useState(nowColombia());
 
   const [selectedAppointment, setSelectedAppointment] = useState(null);
@@ -129,6 +133,14 @@ export const AppointmentsPage = () => {
       return dateTimeB - dateTimeA;
     });
   }, [appointments, range, searchTerm]);
+
+  useEffect(() => {
+    setListPage(1);
+  }, [searchTerm, range]);
+
+  const totalListPages = Math.ceil(filteredAppointments.length / ITEMS_PER_PAGE);
+  const currentListPage = Math.min(listPage, Math.max(totalListPages, 1));
+  const pageAppointments = filteredAppointments.slice((currentListPage - 1) * ITEMS_PER_PAGE, currentListPage * ITEMS_PER_PAGE);
 
   const financialSummary = useMemo(() => {
     const ingresos = filteredAppointments
@@ -219,7 +231,7 @@ export const AppointmentsPage = () => {
           {filteredAppointments.length === 0 ? (
             <tr><td colSpan="6" className="p-8 text-center text-gray-400 italic text-sm">No hay citas registradas en este periodo.</td></tr>
           ) : (
-            filteredAppointments.map(apt => (
+            pageAppointments.map(apt => (
               <tr key={apt.id} className="hover:bg-gray-50 transition-colors">
                 <td className="p-2.5">
                   <p className="font-semibold text-xs text-gray-900">{apt.pacienteNombre}</p>
@@ -304,6 +316,15 @@ export const AppointmentsPage = () => {
           )}
         </tbody>
       </table>
+      <Pagination
+        currentPage={currentListPage}
+        totalPages={totalListPages}
+        onPageChange={(page) => { setListPage(page); setActiveStatusPopover(null); }}
+        totalItems={filteredAppointments.length}
+        itemsPerPage={ITEMS_PER_PAGE}
+        accentColor={isEmployeePanel ? "blue" : "emerald"}
+        className="rounded-b-xl"
+      />
     </div>
   );
 
