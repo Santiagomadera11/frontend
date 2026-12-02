@@ -1,3 +1,4 @@
+import { useCurrentUser } from "/src/shared/context/UserContext";
 import { nowColombia, toISODate, todayISO } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -32,8 +33,10 @@ const parseToMinutes = (hhmm) => {
 export const DashboardEmpleado = () => {
   const [agendaPage, setAgendaPage] = useState(1);
   const navigate = useNavigate();
-  const currentUser = useMemo(
-    () => JSON.parse(sessionStorage.getItem("syspharma_user") || '{"nombre":"Empleado"}'), []);
+  // El usuario de la sesión solo trae el id; el nombre llega con el usuario completo.
+  const { currentUser: usuarioCompleto } = useCurrentUser();
+  const usuarioSesion = useMemo(() => JSON.parse(sessionStorage.getItem("syspharma_user") || "{}"), []);
+  const currentUser = usuarioCompleto || usuarioSesion;
 
   const [citas, setCitas] = useState([]);
   const [productos, setProductos] = useState([]);
@@ -123,7 +126,7 @@ export const DashboardEmpleado = () => {
         <div className="bg-white rounded-xl p-6 border border-gray-100 border-l-4 border-l-employee-500 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <div>
             <h1 className="text-xl font-semibold text-gray-900">
-              Hola, {currentUser.nombre?.split(" ")[0]}
+              Hola{currentUser.nombre ? `, ${currentUser.nombre.trim().split(/\s+/)[0]}` : ""}
             </h1>
             <p className="text-gray-400 text-sm mt-0.5">Resumen de tu jornada de hoy.</p>
           </div>

@@ -219,7 +219,7 @@ export const PurchasesPage = () => {
   );
 
   return (
-    <div className="h-full flex flex-col font-sans text-gray-800 bg-white md:bg-transparent relative">
+    <div className="min-h-full flex flex-col font-sans text-gray-800 bg-white md:bg-transparent relative">
       <div className="flex items-center justify-between mb-3 flex-shrink-0">
         <div className="flex items-baseline gap-2">
           <h1 className="text-lg font-bold text-gray-800">Compras</h1>
@@ -266,10 +266,10 @@ export const PurchasesPage = () => {
         </div>
       </div>
 
-      <div className="flex-1 min-h-[240px] bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col overflow-hidden">
-        <div className="flex-1 overflow-auto">
+      <div className="flex-none bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col overflow-hidden">
+        <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className={`${theme.main} text-white sticky top-0 z-10`}>
+            <thead className={`${theme.main} text-white`}>
               <tr>
                 {["#", "Proveedor", "Fecha", "Total", "Items", "Estado", "Factura", "Acciones"].map(h => (
                   <th key={h} className={`py-2 px-2 text-[10px] 2xl:text-[11px] font-bold uppercase tracking-wider ${h === "Total" ? "text-right" : ["Items", "Estado", "Acciones"].includes(h) ? "text-center" : ""}`}>{h}</th>
