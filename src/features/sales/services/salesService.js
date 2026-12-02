@@ -27,7 +27,7 @@ export const salesService = {
       clienteTelefono: saleData.telefono || saleData.clienteTelefono || null,
       metodoPagoId: saleData.metodoPagoId,
       estadoId: saleData.estadoId || 1,
-      porcentajeIva: saleData.porcentajeIva ?? 19,
+      porcentajeIva: saleData.porcentajeIva ?? 0,
       subtotal: saleData.subtotal || 0,
       iva: saleData.iva || 0,
       total: saleData.total || 0,
