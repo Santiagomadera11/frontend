@@ -54,10 +54,10 @@ export const PaidInvoicesHistory = ({ tabs, compras, loading, theme, accentColor
         </div>
       </div>
 
-      <div className="flex-1 min-h-[240px] bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col overflow-hidden">
-        <div className="flex-1 overflow-auto">
+      <div className="flex-none bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col overflow-hidden">
+        <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className={`${theme.main} text-white sticky top-0 z-10`}>
+            <thead className={`${theme.main} text-white`}>
               <tr>
                 {["Factura", "Compra", "Proveedor", "Vencía", "Pagada el", "Pago", "Total", "Acciones"].map((h) => (
                   <th key={h} className={`py-2 px-2.5 text-[11px] font-bold uppercase tracking-wider ${h === "Total" ? "text-right" : h === "Acciones" ? "text-center" : ""}`}>{h}</th>
