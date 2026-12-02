@@ -171,7 +171,7 @@ export const DoctorsPage = () => {
   const paginatedDoctors = filteredDoctors.slice(currentPage * itemsPerPage, (currentPage + 1) * itemsPerPage);
 
   return (
-    <div className="h-full flex flex-col gap-6 font-sans overflow-hidden no-scrollbar">
+    <div className="min-h-full flex flex-col gap-6 font-sans">
       <div className="flex items-start justify-between flex-shrink-0">
         <div>
           <h1 className={`text-2xl font-bold ${theme.text}`}>Gestión de Médicos</h1>
@@ -200,12 +200,12 @@ export const DoctorsPage = () => {
         )}
       </div>
 
-      <div className="flex-1 overflow-auto no-scrollbar bg-white rounded-xl shadow-sm border border-gray-100">
+      <div className="overflow-x-auto bg-white rounded-xl shadow-sm border border-gray-100">
         {loading ? (
           <div className="flex items-center justify-center h-48 text-gray-500">Cargando médicos...</div>
         ) : (
           <table className="w-full">
-            <thead className={`${theme.main} text-white sticky top-0`}>
+            <thead className={`${theme.main} text-white`}>
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-semibold">Nombre</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold">Especialidad</th>

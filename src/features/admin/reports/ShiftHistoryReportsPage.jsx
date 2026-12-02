@@ -8,6 +8,9 @@ import { buildShiftsReport } from "./utils/shiftsReport";
 import { exportExcelReport } from "/src/shared/reports/excelReport";
 import { exportPdfReport } from "/src/shared/reports/pdfReport";
 import { CloseShiftModal } from "../../sales/components/CloseShiftModal";
+import { Pagination } from "/src/shared/ui/Pagination";
+
+const ITEMS_PER_PAGE = 10;
 
 const API_URL = "/api/Turno";
 const getAuthHeaders = () => ({
@@ -27,6 +30,7 @@ export const ShiftHistoryReportsPage = () => {
   const [exporting, setExporting] = useState(null);
   const [exportError, setExportError] = useState("");
   const [forceCloseShift, setForceCloseShift] = useState(null);
+  const [page, setPage] = useState(1);
 
   const currentUser = JSON.parse(sessionStorage.getItem("syspharma_user") || '{"rol":""}');
   const isAdmin = (currentUser?.rol || "").toLowerCase().trim() === "administrador";
@@ -60,6 +64,9 @@ export const ShiftHistoryReportsPage = () => {
     });
 
   const cerrados = filtered.filter(t => t.estado === "cerrado");
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const currentPage = Math.min(page, Math.max(totalPages, 1));
+  const pageShifts = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
   const totalVentas = cerrados.reduce((s, t) => s + (t.totalVentas || 0), 0);
   const totalGastos = cerrados.reduce((s, t) => s + (t.totalGastos || 0), 0);
 
@@ -80,7 +87,7 @@ export const ShiftHistoryReportsPage = () => {
   const formatTime = (s) => s ? new Date(s).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }) : "—";
 
   return (
-    <div className="h-full flex flex-col gap-4 font-sans text-gray-800 p-4 bg-[#f8fafc]">
+    <div className="min-h-full flex flex-col gap-4 font-sans text-gray-800 p-4 bg-[#f8fafc]">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className={`${theme.icon} p-2.5 rounded-xl`}>
@@ -91,7 +98,7 @@ export const ShiftHistoryReportsPage = () => {
             <p className="text-xs text-gray-500 mt-0.5">Reportes de cajas con desglose de ingresos</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => handleExport("excel")} disabled={!!exporting || filtered.length === 0}
             className={`flex items-center gap-1.5 ${theme.button} text-white px-3 py-1.5 rounded-lg text-sm font-medium shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}>
             <Download size={15} /> {exporting === "excel" ? "Generando..." : "Exportar Excel"}
@@ -114,15 +121,15 @@ export const ShiftHistoryReportsPage = () => {
         </div>
         <div className="flex-1 w-full">
           <label className="block text-xs font-semibold text-gray-600 mb-1">Desde</label>
-          <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
+          <input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); setPage(1); }}
             className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 ${theme.ring}`} />
         </div>
         <div className="flex-1 w-full">
           <label className="block text-xs font-semibold text-gray-600 mb-1">Hasta</label>
-          <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
+          <input type="date" value={endDate} onChange={e => { setEndDate(e.target.value); setPage(1); }}
             className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 ${theme.ring}`} />
         </div>
-        <button onClick={() => { setStartDate(""); setEndDate(""); }}
+        <button onClick={() => { setStartDate(""); setEndDate(""); setPage(1); }}
           className="px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-600 rounded-lg text-xs font-medium transition-colors w-full md:w-auto">
           Limpiar
         </button>
@@ -145,15 +152,15 @@ export const ShiftHistoryReportsPage = () => {
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 flex-1 flex flex-col overflow-hidden">
-        <div className="flex-1 overflow-auto">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col overflow-hidden">
+        <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className={`${theme.thead} text-white sticky top-0 z-10`}>
+            <thead className={`${theme.thead} text-white`}>
               <tr>
                 {["ID", "Usuario", "Fecha Apertura", "Cierre", "Monto Base", "Ventas", "Gastos", "Saldo", "Estado"].concat(isAdmin ? ["Acciones"] : []).map(h => (
                   h === "Fecha Apertura" ? (
                     <th key={h} className={`py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wide cursor-pointer ${theme.theadHover} transition-colors`}>
-                      <button onClick={() => setSortOrder(s => s === "desc" ? "asc" : "desc")} className="flex items-center gap-1">
+                      <button onClick={() => { setSortOrder(s => s === "desc" ? "asc" : "desc"); setPage(1); }} className="flex items-center gap-1">
                         {h} {sortOrder === "desc" ? <ArrowDown size={11} /> : <ArrowUp size={11} />}
                       </button>
                     </th>
@@ -169,12 +176,12 @@ export const ShiftHistoryReportsPage = () => {
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={isAdmin ? 10 : 9} className="py-8 text-center text-gray-400 text-sm">No hay turnos en el período</td></tr>
               ) : (
-                filtered.map((t, idx) => {
+                pageShifts.map((t, idx) => {
                   const saldo = (t.montoBase || 0) + (t.totalVentas || 0) - (t.totalGastos || 0);
                   const activo = t.estado === "activo";
                   return (
                     <tr key={t.id} className={`hover:bg-gray-50 transition-colors ${activo ? "bg-emerald-50/50 border-l-4 border-l-emerald-500" : ""}`}>
-                      <td className="py-2 px-3 text-xs font-mono text-gray-500">{idx + 1}</td>
+                      <td className="py-2 px-3 text-xs font-mono text-gray-500">{(currentPage - 1) * ITEMS_PER_PAGE + idx + 1}</td>
                       <td className="py-2 px-3 text-xs font-semibold text-gray-700">{t.usuarioNombre}</td>
                       <td className="py-2 px-3 text-xs text-gray-600">{formatDate(t.fechaApertura)} {formatTime(t.fechaApertura)}</td>
                       <td className="py-2 px-3 text-xs">
@@ -216,6 +223,8 @@ export const ShiftHistoryReportsPage = () => {
             </tbody>
           </table>
         </div>
+        <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage}
+          totalItems={filtered.length} itemsPerPage={ITEMS_PER_PAGE} accentColor={isAdmin ? "emerald" : "blue"} />
       </div>
 
       {selectedShift && (
