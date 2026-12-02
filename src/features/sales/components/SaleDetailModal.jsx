@@ -1,5 +1,6 @@
-import React from "react";
-import { X, User, CreditCard, DollarSign, Package, Stethoscope, CheckCircle, RotateCcw, XCircle, Receipt, Clock } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X, User, CreditCard, DollarSign, Package, Stethoscope, CheckCircle, RotateCcw, XCircle, Receipt, Clock, Printer } from "lucide-react";
+import { InvoiceModal } from "../invoice/InvoiceModal";
 
 const ESTADO_CONFIG = {
   completada:  { label: "Completada",  icon: CheckCircle, bg: "bg-emerald-100", text: "text-emerald-700" },
@@ -11,7 +12,11 @@ const ESTADO_CONFIG = {
 const fmt = (v) =>
   new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(v || 0);
 
-export const SaleDetailModal = ({ isOpen, onClose, sale, accentColor = "emerald" }) => {
+export const SaleDetailModal = ({ isOpen, onClose, sale: saleProp, accentColor = "emerald", canInvoice = false }) => {
+  const [updatedSale, setUpdatedSale] = useState(null);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  useEffect(() => { setUpdatedSale(null); setInvoiceOpen(false); }, [saleProp]);
+  const sale = updatedSale || saleProp;
   if (!isOpen || !sale) return null;
 
   const accent = accentColor === "blue"
@@ -169,10 +174,18 @@ export const SaleDetailModal = ({ isOpen, onClose, sale, accentColor = "emerald"
           </div>
         </div>
 
-        <div className="bg-gray-50 px-6 py-3 border-t border-gray-200 flex justify-end flex-shrink-0">
+        <div className="bg-gray-50 px-6 py-3 border-t border-gray-200 flex justify-end gap-2 flex-shrink-0">
+          {canInvoice && estadoKey !== "anulada" && (
+            <button onClick={() => setInvoiceOpen(true)}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white rounded-lg transition-colors ${accentColor === "blue" ? "bg-blue-600 hover:bg-blue-700" : "bg-emerald-600 hover:bg-emerald-700"}`}>
+              <Printer size={14} /> Factura
+            </button>
+          )}
           <button onClick={onClose} className="px-4 py-2 text-xs font-medium text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors">Cerrar</button>
         </div>
       </div>
+      <InvoiceModal isOpen={invoiceOpen} onClose={() => setInvoiceOpen(false)} sale={sale}
+        accentColor={accentColor} onSaleUpdated={setUpdatedSale} />
     </div>
   );
 };
