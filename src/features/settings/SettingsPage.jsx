@@ -13,6 +13,7 @@ import { apiClient } from "../../shared/utils/apiClient";
 import { rolesService } from "./rolesService";
 import { PERMISSIONS_CONFIG } from "./rolesConfig";
 import ParameterManagement from "./components/ParameterManagement";
+import BusinessDataCard from "./components/BusinessDataCard";
 
 const COLOR_OPTIONS = [
   { id: "turquoise", name: "Turquesa", hex: "#4fd1c5" },
@@ -515,6 +516,7 @@ export const SettingsPage = () => {
 
       {activeSection === "params" && (
         <div className="space-y-6">
+          {canManageRoles && <BusinessDataCard theme={theme} onNotify={setToast} />}
           <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6">
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
               <div className="text-2xl">⚠️</div>

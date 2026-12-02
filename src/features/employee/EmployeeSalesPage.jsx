@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Search, Plus, Eye, ChevronLeft, ChevronRight,
   ShoppingCart, DollarSign, Clock, TrendingDown, Receipt,
-  RotateCcw, FileDown, FileText, Calendar as CalendarIcon, X
+  RotateCcw, FileDown, FileText, Calendar as CalendarIcon, X, Printer
 } from "lucide-react";
 import { turnService } from "../sales/services/turnService";
 import { salesService } from "../sales/services/salesService";
@@ -17,6 +17,7 @@ import { expensesService } from "../sales/services/expensesService";
 import { SaleOriginBadge } from "../sales/components/SaleOriginBadge";
 import { serviciosMontoDe } from "/src/shared/utils/ventaCalculations";
 import { SaleDetailModal } from "../sales/components/SaleDetailModal";
+import { InvoiceModal } from "../sales/invoice/InvoiceModal";
 import { OpenShiftModal } from "../sales/components/OpenShiftModal";
 import { CloseShiftModal } from "../sales/components/CloseShiftModal";
 import ExpenseFormModal from "../services/appointments/components/ExpenseFormModal";
@@ -53,6 +54,8 @@ export const EmployeeSalesPage = () => {
   const canReturnSale   = hasPerm("sales.return");
   const canExportSales  = hasPerm("sales.export");
   const canCancelSale   = hasPerm("sales.cancel");
+  const canInvoice = hasPerm("sales.invoice");
+  const [invoiceSale, setInvoiceSale] = useState(null);
 
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -432,6 +435,13 @@ export const EmployeeSalesPage = () => {
                           >
                             <Eye size={16} />
                           </button>
+                          {canInvoice && sale.estadoNombre?.toLowerCase() !== "anulada" && (
+                            <button onClick={() => setInvoiceSale(sale)}
+                              className="p-1.5 rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors"
+                              title="Factura">
+                              <Printer size={16} />
+                            </button>
+                          )}
                           {canCancelSale && !ESTADOS_NO_ANULABLES.includes(normalizeEstado(sale.estadoNombre)) && (
                             <button
                               onClick={() => setSaleToCancel(sale)}
@@ -468,7 +478,8 @@ export const EmployeeSalesPage = () => {
         canClose={isAdmin} onCancel={() => setShowOpenShiftModal(false)} />
       <CloseShiftModal isOpen={showCloseShiftModal} onShiftClosed={handleShiftClosed}
         onCancel={() => setShowCloseShiftModal(false)} user={user} />
-      <SaleDetailModal isOpen={isSaleDetailOpen}
+      <InvoiceModal isOpen={!!invoiceSale} onClose={() => setInvoiceSale(null)} sale={invoiceSale} accentColor="blue" />
+      <SaleDetailModal isOpen={isSaleDetailOpen} canInvoice={canInvoice}
         onClose={() => { setIsSaleDetailOpen(false); setSelectedSale(null); }} sale={selectedSale} accentColor="blue" />
       <ExpenseFormModal
         isOpen={isExpenseModalOpen}
