@@ -93,7 +93,7 @@ export const ProductsSearchView = ({ onAddProduct, primary, primaryLight }) => {
   };
 
   const handleSelectProduct = (product) => {
-    if (product.stock <= 0) return;
+    if (product.stock <= 0 || !(product.precio > 0)) return;
     setSelectedProduct(product);
     setQuickQty(1);
 
@@ -148,6 +148,11 @@ export const ProductsSearchView = ({ onAddProduct, primary, primaryLight }) => {
 
     if (match.stock <= 0) {
       setScanError(`${match.nombre} no tiene stock disponible`);
+      setSearchTerm("");
+      return;
+    }
+    if (!(match.precio > 0)) {
+      setScanError(`${match.nombre} no tiene precio de venta. Asígnalo en Productos.`);
       setSearchTerm("");
       return;
     }
@@ -206,11 +211,13 @@ export const ProductsSearchView = ({ onAddProduct, primary, primaryLight }) => {
           <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-gray-200 rounded-lg shadow-lg z-40 max-h-80 overflow-y-auto">
             {filteredProducts.map((product) => {
               const sinStock = product.stock === 0;
+              const sinPrecio = !(product.precio > 0);
               return (
                 <button
                   key={product.id}
                   onClick={() => handleSelectProduct(product)}
-                  disabled={sinStock}
+                  disabled={sinStock || sinPrecio}
+                  title={sinPrecio ? "Sin precio de venta: asígnalo en Productos" : undefined}
                   className="w-full px-3 py-2 hover:bg-emerald-50 border-b border-gray-100 last:border-0 flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-left"
                 >
                   <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: primaryLight }}>
@@ -235,7 +242,7 @@ export const ProductsSearchView = ({ onAddProduct, primary, primaryLight }) => {
                   </div>
                   <div className="text-right flex-shrink-0">
                     <p className="font-bold text-xs" style={{ color: primary }}>
-                      {fmt(product.precio)}
+                      {sinPrecio ? "Sin precio" : fmt(product.precio)}
                     </p>
                   </div>
                 </button>

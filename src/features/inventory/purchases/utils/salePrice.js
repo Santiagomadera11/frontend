@@ -1,11 +1,18 @@
-const ROUND_TO = 50;
+const ROUND_TO = 100;
 
-// Misma fórmula que el servidor (PrecioVentaCalculator): costo / (1 - ganancia), a los $50 hacia arriba.
+// Igual que el servidor (PrecioVentaCalculator): a la centena más cercana, 12.550 → 12.600 y 12.540 → 12.500.
+// Un precio mayor que cero nunca queda en $0.
+export const roundSalePrice = (value) => {
+  const amount = Math.round(Number(value) * 100) / 100;
+  if (!(amount > 0)) return 0;
+  return Math.max(ROUND_TO, Math.round(amount / ROUND_TO) * ROUND_TO);
+};
+
+// Precio de venta: costo / (1 - ganancia).
 export const calculateSalePrice = (cost, marginPercent) => {
   if (marginPercent === "" || marginPercent === null || marginPercent === undefined) return null;
   const costValue = Number(cost);
   const margin = Number(marginPercent);
   if (!(costValue > 0) || !(margin >= 0 && margin < 100)) return null;
-  const exact = Math.round((costValue / (1 - margin / 100)) * 100) / 100;
-  return Math.ceil(exact / ROUND_TO) * ROUND_TO;
+  return roundSalePrice(costValue / (1 - margin / 100));
 };
