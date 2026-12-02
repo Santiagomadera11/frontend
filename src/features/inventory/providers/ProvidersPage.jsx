@@ -200,7 +200,7 @@ export const ProvidersPage = () => {
   };
 
   return (
-    <div className="h-full flex flex-col p-6 font-sans text-gray-800 bg-white md:bg-transparent relative">
+    <div className="min-h-full flex flex-col p-6 font-sans text-gray-800 bg-white md:bg-transparent relative">
 
       <div className="flex items-center justify-between mb-3 flex-shrink-0">
         <div>
@@ -249,10 +249,10 @@ export const ProvidersPage = () => {
       )}
 
       {!loading && (
-        <div className="flex-1 bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col overflow-hidden">
-          <div className="flex-1 overflow-auto">
+        <div className="flex-none bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col overflow-hidden">
+          <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead className={`${theme.main} text-white sticky top-0 z-10`}>
+              <thead className={`${theme.main} text-white`}>
                 <tr>
                   <th className="py-2 px-3 text-[10px] font-bold uppercase tracking-wider">ID</th>
                   <th className="py-2 px-3 text-[10px] font-bold uppercase tracking-wider">Nombre</th>
