@@ -43,7 +43,7 @@ export const CreateOrderPage = () => {
     setReferenciaPago("");
   }, [clientInfo.metodoPagoId]);
 
-  const [porcentajeIva, setPorcentajeIva] = useState(19);
+  const [porcentajeIva, setPorcentajeIva] = useState(0);
 
   const [usuarios, setUsuarios] = useState([]);
 
