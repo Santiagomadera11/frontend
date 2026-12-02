@@ -158,7 +158,7 @@ export const UsersPage = () => {
   };
 
   return (
-    <div className="h-full flex flex-col gap-3 font-sans">
+    <div className="min-h-full flex flex-col gap-3 font-sans">
       <div className="flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="text-lg font-bold text-gray-800">Usuarios</h1>
@@ -188,13 +188,13 @@ export const UsersPage = () => {
         </div>
       </div>
 
-      <div className="flex-1 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col justify-between">
-        <div className="overflow-auto no-scrollbar">
+      <div className="flex-none bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+        <div className="overflow-x-auto">
           {loading ? (
             <div className="flex items-center justify-center h-48 text-gray-400 text-sm">Cargando usuarios...</div>
           ) : (
             <table className="w-full text-left border-collapse">
-              <thead className="bg-emerald-600 text-white text-xs uppercase tracking-wider sticky top-0 z-10">
+              <thead className="bg-emerald-600 text-white text-xs uppercase tracking-wider">
                 <tr>
                   <th className="px-3 py-3 font-semibold">ID</th>
                   <th className="px-3 py-3 font-semibold">Usuario</th>
