@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { roundSalePrice } from "../purchases/utils/salePrice";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Save, DollarSign, Package, X, CheckCircle, AlertCircle, Barcode, Tag } from "lucide-react";
 import { productService } from "./services/productService";
@@ -32,8 +33,8 @@ const NewProductPage = () => {
     registroSanitario: "",
     requiereFormula: false,
     formasVenta: {
-      blister: { habilitado: false, precio: "", factorUnidades: "", precioAuto: true },
-      caja: { habilitado: false, precio: "", factorUnidades: "", blisteresPorCaja: "", precioAuto: true },
+      blister: { habilitado: false, factorUnidades: "" },
+      caja: { habilitado: false, factorUnidades: "", blisteresPorCaja: "" },
     },
   });
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -84,11 +85,16 @@ const NewProductPage = () => {
             const caja = formas.find((f) => f.tipo === "Caja" && f.activo !== false);
             return {
               blister: blister
-                ? { habilitado: true, precio: blister.precio ?? "", factorUnidades: blister.factorUnidades ?? "", precioAuto: false }
-                : { habilitado: false, precio: "", factorUnidades: "", precioAuto: true },
+                ? { habilitado: true, factorUnidades: blister.factorUnidades ?? "" }
+                : { habilitado: false, factorUnidades: "" },
               caja: caja
-                ? { habilitado: true, precio: caja.precio ?? "", factorUnidades: caja.factorUnidades ?? "", blisteresPorCaja: "", precioAuto: false }
-                : { habilitado: false, precio: "", factorUnidades: "", blisteresPorCaja: "", precioAuto: true },
+                ? {
+                    habilitado: true,
+                    factorUnidades: caja.factorUnidades ?? "",
+                    // Si la caja trae blísteres completos se muestra así; si no, se edita por unidades.
+                    blisteresPorCaja: blister && caja.factorUnidades % blister.factorUnidades === 0 ? caja.factorUnidades / blister.factorUnidades : "",
+                  }
+                : { habilitado: false, factorUnidades: "", blisteresPorCaja: "" },
             };
           })(),
         });
@@ -117,61 +123,24 @@ const NewProductPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Con blíster activo, las unidades de la caja salen de cuántos blísteres trae.
   useEffect(() => {
-    const precioUnidad = Number(formData.precio);
-    if (!precioUnidad || precioUnidad <= 0) return;
+    const { blister, caja } = formData.formasVenta;
+    if (!caja.habilitado || !blister.habilitado) return;
+    const unidades = Number(caja.blisteresPorCaja) * Number(blister.factorUnidades);
+    if (unidades > 0 && Number(caja.factorUnidades) !== unidades) {
+      setFormData((f) => ({ ...f, formasVenta: { ...f.formasVenta, caja: { ...f.formasVenta.caja, factorUnidades: unidades } } }));
+    }
+  }, [formData.formasVenta]);
 
-    setFormData((f) => {
-      let changed = false;
-      const blister = { ...f.formasVenta.blister };
-      const caja = { ...f.formasVenta.caja };
-
-      if (blister.habilitado && blister.precioAuto) {
-        const factor = Number(blister.factorUnidades);
-        if (factor > 0) {
-          const nuevoPrecio = Math.round(precioUnidad * factor * 100) / 100;
-          if (Number(blister.precio) !== nuevoPrecio) {
-            blister.precio = nuevoPrecio;
-            changed = true;
-          }
-        }
-      }
-
-      if (caja.habilitado) {
-        if (blister.habilitado && caja.blisteresPorCaja) {
-          const blisteresPorCaja = Number(caja.blisteresPorCaja);
-          const factorBlister = Number(blister.factorUnidades);
-          if (blisteresPorCaja > 0 && factorBlister > 0) {
-            const unidadesCaja = blisteresPorCaja * factorBlister;
-            if (Number(caja.factorUnidades) !== unidadesCaja) {
-              caja.factorUnidades = unidadesCaja;
-              changed = true;
-            }
-          }
-        }
-        if (caja.precioAuto) {
-          const factorCaja = Number(caja.factorUnidades);
-          if (factorCaja > 0) {
-            const nuevoPrecioCaja = Math.round(precioUnidad * factorCaja * 100) / 100;
-            if (Number(caja.precio) !== nuevoPrecioCaja) {
-              caja.precio = nuevoPrecioCaja;
-              changed = true;
-            }
-          }
-        }
-      }
-
-      return changed ? { ...f, formasVenta: { blister, caja } } : f;
-    });
-  }, [
-    formData.precio,
-    formData.formasVenta.blister.habilitado,
-    formData.formasVenta.blister.factorUnidades,
-    formData.formasVenta.blister.precioAuto,
-    formData.formasVenta.caja.habilitado,
-    formData.formasVenta.caja.blisteresPorCaja,
-    formData.formasVenta.caja.precioAuto,
-  ]);
+  const precioUnidad = roundSalePrice(formData.precio);
+  const precioForma = (factor) => precioUnidad * (Number(factor) || 0);
+  const formatoPrecio = (valor) => `$ ${Number(valor).toLocaleString("es-CO")}`;
+  const textoPrecioForma = (factor) => {
+    if (!(Number(factor) > 0)) return "Escribe las unidades para ver el precio.";
+    if (!(precioUnidad > 0)) return "Precio: se calcula cuando el producto tenga precio por unidad.";
+    return `Precio: ${formatoPrecio(precioForma(factor))} (${Number(factor)} × ${formatoPrecio(precioUnidad)})`;
+  };
 
   const showError = (title, message) => {
     setConfirmData({ type: "error", title, message, onConfirm: () => setShowConfirmModal(false) });
@@ -181,19 +150,15 @@ const NewProductPage = () => {
   const handleSave = async () => {
     if (!formData.nombre.trim()) return showError("Campo Requerido", "Por favor ingresa el nombre del producto");
     if (!formData.categoriaId) return showError("Campo Requerido", "Por favor selecciona una categoría");
-    if (!formData.precio || Number(formData.precio) <= 0) return showError("Precio Inválido", "Por favor ingresa un precio válido mayor a 0");
+    if (Number(formData.precio) < 0) return showError("Precio Inválido", "El precio no puede ser negativo");
     if (formData.stock !== undefined && Number(formData.stock) < 0) return showError("Stock Inválido", "El stock no puede ser negativo");
 
     const { blister, caja } = formData.formasVenta;
     if (blister.habilitado) {
-      if (!blister.precio || Number(blister.precio) <= 0)
-        return showError("Precio Inválido", "Ingresa un precio válido mayor a 0 para la venta por Blister");
       if (!Number.isInteger(Number(blister.factorUnidades)) || Number(blister.factorUnidades) < 1)
         return showError("Unidades Inválidas", "Ingresa un número entero de unidades por blister (mínimo 1)");
     }
     if (caja.habilitado) {
-      if (!caja.precio || Number(caja.precio) <= 0)
-        return showError("Precio Inválido", "Ingresa un precio válido mayor a 0 para la venta por Caja");
       if (!Number.isInteger(Number(caja.factorUnidades)) || Number(caja.factorUnidades) < 1)
         return showError("Unidades Inválidas", "Ingresa un número entero de unidades por caja (mínimo 1)");
     }
@@ -204,7 +169,7 @@ const NewProductPage = () => {
       marcaId: formData.marcaId ? Number(formData.marcaId) : null,
       presentacionId: formData.presentacionId ? Number(formData.presentacionId) : null,
       categoriaId: Number(formData.categoriaId),
-      precio: Number(formData.precio),
+      precio: precioUnidad,
       porcentajeIva: Number(formData.porcentajeIva) || 0,
       precioCompra: null,
       stock: Number(formData.stock) || 0,
@@ -220,10 +185,10 @@ const NewProductPage = () => {
 
       formasVenta: [
         ...(formData.formasVenta.blister.habilitado
-          ? [{ tipo: "Blister", precio: Number(formData.formasVenta.blister.precio), factorUnidades: Number(formData.formasVenta.blister.factorUnidades) }]
+          ? [{ tipo: "Blister", precio: precioForma(formData.formasVenta.blister.factorUnidades), factorUnidades: Number(formData.formasVenta.blister.factorUnidades) }]
           : []),
         ...(formData.formasVenta.caja.habilitado
-          ? [{ tipo: "Caja", precio: Number(formData.formasVenta.caja.precio), factorUnidades: Number(formData.formasVenta.caja.factorUnidades) }]
+          ? [{ tipo: "Caja", precio: precioForma(formData.formasVenta.caja.factorUnidades), factorUnidades: Number(formData.formasVenta.caja.factorUnidades) }]
           : []),
       ],
     };
@@ -257,8 +222,8 @@ const NewProductPage = () => {
               precio: "", porcentajeIva: 0, stock: "", estado: true, composicion: "", concentracion: "",
               presentacionId: "", viaAdministracion: "", registroSanitario: "", requiereFormula: false,
               formasVenta: {
-                blister: { habilitado: false, precio: "", factorUnidades: "", precioAuto: true },
-                caja: { habilitado: false, precio: "", factorUnidades: "", blisteresPorCaja: "", precioAuto: true },
+                blister: { habilitado: false, factorUnidades: "" },
+                caja: { habilitado: false, factorUnidades: "", blisteresPorCaja: "" },
               },
             });
             navigate("/admin/productos");
@@ -371,10 +336,12 @@ const NewProductPage = () => {
             <div className="space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <div className="relative">
-                  <label className="block text-xs font-bold text-gray-700 mb-1">Precio ($)</label>
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
-                  <input type="number" className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded"
-                    value={formData.precio} onChange={(e) => setFormData({ ...formData, precio: e.target.value })} />
+                  <label htmlFor="productPrice" className="block text-xs font-bold text-gray-700 mb-1">Precio por unidad ($)</label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
+                    <input id="productPrice" type="number" min="0" placeholder="Opcional" className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded"
+                      value={formData.precio} onChange={(e) => setFormData({ ...formData, precio: e.target.value })} />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">IVA (%)</label>
@@ -394,13 +361,18 @@ const NewProductPage = () => {
                   </div>
                 </div>
               </div>
+              <p className="text-[11px] text-gray-500 -mt-1">
+                El precio se calcula solo al recibir una compra con % de ganancia, y el stock sube con cada compra recibida.
+                Puedes dejar el precio vacío o corregirlo aquí. Todo precio se redondea a la centena más cercana.
+              </p>
 
               <div className="mt-4 pt-4 border-t border-gray-200">
-                <h4 className="font-bold text-gray-800 text-sm mb-3">Formas de Venta</h4>
+                <h4 className="font-bold text-gray-800 text-sm mb-1">Formas de Venta</h4>
+                <p className="text-[11px] text-gray-500 mb-3">El precio del blíster y de la caja sale del precio por unidad.</p>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between p-3 rounded-lg border bg-gray-50 border-gray-200">
                     <label className="text-xs font-bold text-gray-700">Unidad</label>
-                    <span className="text-xs font-semibold text-gray-600">$ {formData.precio || "0"}</span>
+                    <span className="text-xs font-semibold text-gray-600">{precioUnidad > 0 ? formatoPrecio(precioUnidad) : "Sin precio aún"}</span>
                   </div>
 
                   <div className="p-3 rounded-lg border border-gray-200">
@@ -419,40 +391,7 @@ const NewProductPage = () => {
                       Vender por Blister
                     </label>
                     {formData.formasVenta.blister.habilitado && (
-                      <div className="grid grid-cols-2 gap-3 mt-3">
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-bold text-gray-700">Precio por blister ($)</label>
-                            {!formData.formasVenta.blister.precioAuto && (
-                              <button
-                                type="button"
-                                className="text-[10px] font-semibold text-emerald-600 hover:underline"
-                                onClick={() =>
-                                  setFormData((f) => ({
-                                    ...f,
-                                    formasVenta: { ...f.formasVenta, blister: { ...f.formasVenta.blister, precioAuto: true } },
-                                  }))
-                                }
-                              >
-                                Calcular automático
-                              </button>
-                            )}
-                          </div>
-                          <input
-                            type="number"
-                            className="w-full text-sm border border-gray-300 rounded px-3 py-2"
-                            value={formData.formasVenta.blister.precio}
-                            onChange={(e) =>
-                              setFormData((f) => ({
-                                ...f,
-                                formasVenta: { ...f.formasVenta, blister: { ...f.formasVenta.blister, precio: e.target.value, precioAuto: false } },
-                              }))
-                            }
-                          />
-                          {formData.formasVenta.blister.precioAuto && (
-                            <p className="text-[10px] text-gray-400 mt-1">Calculado desde el precio unitario.</p>
-                          )}
-                        </div>
+                      <div className="mt-3 max-w-xs">
                         <div>
                           <label className="block text-xs font-bold text-gray-700 mb-1">Unidades por blister</label>
                           <input
@@ -468,6 +407,7 @@ const NewProductPage = () => {
                               }))
                             }
                           />
+                          <p className="text-[11px] text-gray-500 mt-1">{textoPrecioForma(formData.formasVenta.blister.factorUnidades)}</p>
                         </div>
                       </div>
                     )}
@@ -489,41 +429,7 @@ const NewProductPage = () => {
                       Vender por Caja
                     </label>
                     {formData.formasVenta.caja.habilitado && (
-                      <div className="grid grid-cols-2 gap-3 mt-3">
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-bold text-gray-700">Precio por caja ($)</label>
-                            {!formData.formasVenta.caja.precioAuto && (
-                              <button
-                                type="button"
-                                className="text-[10px] font-semibold text-emerald-600 hover:underline"
-                                onClick={() =>
-                                  setFormData((f) => ({
-                                    ...f,
-                                    formasVenta: { ...f.formasVenta, caja: { ...f.formasVenta.caja, precioAuto: true } },
-                                  }))
-                                }
-                              >
-                                Calcular automático
-                              </button>
-                            )}
-                          </div>
-                          <input
-                            type="number"
-                            className="w-full text-sm border border-gray-300 rounded px-3 py-2"
-                            value={formData.formasVenta.caja.precio}
-                            onChange={(e) =>
-                              setFormData((f) => ({
-                                ...f,
-                                formasVenta: { ...f.formasVenta, caja: { ...f.formasVenta.caja, precio: e.target.value, precioAuto: false } },
-                              }))
-                            }
-                          />
-                          {formData.formasVenta.caja.precioAuto && (
-                            <p className="text-[10px] text-gray-400 mt-1">Calculado desde el precio unitario.</p>
-                          )}
-                        </div>
-
+                      <div className="mt-3 max-w-xs">
                         {formData.formasVenta.blister.habilitado ? (
                           <div>
                             <label className="block text-xs font-bold text-gray-700 mb-1">Blísteres por caja</label>
@@ -546,6 +452,7 @@ const NewProductPage = () => {
                                 ? `= ${Number(formData.formasVenta.caja.blisteresPorCaja) * Number(formData.formasVenta.blister.factorUnidades)} unidades por caja`
                                 : "Se calculan las unidades por caja automáticamente."}
                             </p>
+                            <p className="text-[11px] text-gray-500 mt-1">{textoPrecioForma(formData.formasVenta.caja.factorUnidades)}</p>
                           </div>
                         ) : (
                           <div>
@@ -563,6 +470,7 @@ const NewProductPage = () => {
                                 }))
                               }
                             />
+                            <p className="text-[11px] text-gray-500 mt-1">{textoPrecioForma(formData.formasVenta.caja.factorUnidades)}</p>
                           </div>
                         )}
                       </div>
