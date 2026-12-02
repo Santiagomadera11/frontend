@@ -2,7 +2,8 @@ import { nowColombia } from "/src/shared/utils/dateUtils";
 import { useCurrentUser } from "/src/shared/context/UserContext";
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, AlertCircle, Search, Package, Stethoscope } from "lucide-react";
+import { ArrowLeft, AlertCircle, Search, Package, Stethoscope, CheckCircle2, Printer } from "lucide-react";
+import { InvoiceModal } from "../invoice/InvoiceModal";
 import { ProductsSearchView } from "../components/ProductsSearchView";
 import { ServicesSearchView } from "../components/ServicesSearchView";
 import { UnifiedCart } from "../components/UnifiedCart";
@@ -24,6 +25,10 @@ export const CreateOrderPage = () => {
   const { currentUser } = useCurrentUser();
   const user = currentUser || {};
   const isEmployeeRole = (user.rol || "").toLowerCase().trim() !== "administrador";
+  const canInvoice = !isEmployeeRole ||
+    (user.permisos || []).map((p) => String(p || "").toLowerCase().trim()).includes("sales.invoice");
+  const [completedSale, setCompletedSale] = useState(null);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
 
   const primary = isEmployeeRole ? "#2563eb" : "#059669";
   const primaryLight = isEmployeeRole ? "#eff6ff" : "#ecfdf5";
@@ -185,6 +190,11 @@ export const CreateOrderPage = () => {
     setServiceCart((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
+  const goToSales = () =>
+    navigate(isEmployeePath ? "/employee/ventas" : "/admin/ventas", {
+      state: { notification: { message: "Transacción exitosa", type: "success" } },
+    });
+
   const handleConfirmOrder = async () => {
     if (productCart.length === 0 && serviceCart.length === 0) {
       setNotification({ message: "El carrito está vacío. Agrega productos o servicios.", type: "error" });
@@ -247,14 +257,16 @@ export const CreateOrderPage = () => {
         })),
       };
 
-      await salesService.create(ventaPayload);
+      const venta = await salesService.create(ventaPayload);
 
       window.dispatchEvent(new Event("syspharma_products_updated"));
       window.dispatchEvent(new Event("sales:changed"));
 
-      navigate(isEmployeePath ? "/employee/ventas" : "/admin/ventas", {
-        state: { notification: { message: "Transacción exitosa", type: "success" } },
-      });
+      if (canInvoice && venta?.id) {
+        setCompletedSale(venta);
+        return;
+      }
+      goToSales();
       return;
 
     } catch (err) {
@@ -431,6 +443,32 @@ export const CreateOrderPage = () => {
       </div>
 
       {notification && <ToastNotification message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}
+
+      {completedSale && !invoiceOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center">
+            <div className="mx-auto w-14 h-14 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: primaryLight, color: primary }}>
+              <CheckCircle2 size={30} />
+            </div>
+            <h2 className="text-lg font-bold text-gray-900">Venta registrada</h2>
+            <p className="text-sm text-gray-500 mt-1">{completedSale.numeroVenta}</p>
+            <p className="text-2xl font-bold mt-2" style={{ color: primary }}>{new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(completedSale.total || 0)}</p>
+            <p className="text-xs text-gray-500 mt-3">¿El cliente quiere factura?</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button onClick={goToSales}
+                className="px-4 py-2.5 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                No, listo
+              </button>
+              <button onClick={() => setInvoiceOpen(true)} style={{ backgroundColor: primary }}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition-opacity">
+                <Printer size={16} /> Factura
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <InvoiceModal isOpen={invoiceOpen} onClose={goToSales} sale={completedSale}
+        accentColor={isEmployeeRole ? "blue" : "emerald"} onSaleUpdated={setCompletedSale} />
     </div>
   );
 };

@@ -4,11 +4,12 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from "react"
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Search, Plus, DollarSign, Eye, ChevronLeft, ChevronRight, TrendingUp, PiggyBank,
-  TrendingDown, RotateCcw, X, Calendar as CalendarIcon
+  TrendingDown, RotateCcw, X, Printer, Calendar as CalendarIcon
 } from "lucide-react";
 import { salesService } from "./services/salesService";
 import { expensesService } from "./services/expensesService";
 import { SaleDetailModal } from "./components/SaleDetailModal";
+import { InvoiceModal } from "./invoice/InvoiceModal";
 import ExpenseFormModal from "../services/appointments/components/ExpenseFormModal";
 import { ToastNotification } from "/src/shared/ui/ToastNotification";
 import { ConfirmDialog } from "/src/shared/ui/ConfirmDialog";
@@ -75,6 +76,8 @@ export const SalesPage = () => {
   const canCreateSale = userRole === "administrador" || userPerms.includes("sales.create");
   const canAccessReturns = userRole === "administrador" || userPerms.includes("sales.view") || userPerms.includes("sales.return");
   const canExportSales = userRole === "administrador" || userPerms.includes("sales.export");
+  const canInvoice = userRole === "administrador" || userPerms.includes("sales.invoice");
+  const [invoiceSale, setInvoiceSale] = useState(null);
 
   const fmt = (v) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(v || 0);
 
@@ -314,6 +317,13 @@ export const SalesPage = () => {
                           title="Ver detalle">
                           <Eye size={16} />
                         </button>
+                        {canInvoice && sale.estadoNombre?.toLowerCase() !== "anulada" && (
+                          <button onClick={() => setInvoiceSale(sale)}
+                            className="p-1.5 rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors"
+                            title="Factura">
+                            <Printer size={16} />
+                          </button>
+                        )}
 
                         {userRole === "administrador" &&
                          estadoNormalizado !== "anulada" &&
@@ -344,7 +354,8 @@ export const SalesPage = () => {
         </div>
       </div>
 
-      <SaleDetailModal isOpen={isSaleDetailOpen} onClose={() => { setIsSaleDetailOpen(false); setSelectedSale(null); }} sale={selectedSale} />
+      <InvoiceModal isOpen={!!invoiceSale} onClose={() => setInvoiceSale(null)} sale={invoiceSale} accentColor="emerald" />
+      <SaleDetailModal isOpen={isSaleDetailOpen} canInvoice={canInvoice} onClose={() => { setIsSaleDetailOpen(false); setSelectedSale(null); }} sale={selectedSale} />
       <ExpenseFormModal
         isOpen={isExpenseModalOpen}
         onClose={() => setIsExpenseModalOpen(false)}
