@@ -432,4 +432,22 @@ export const PERMISSIONS_CONFIG = [
     description: "Eliminar tipos de documento",
     category: "Configuración",
   },
+  {
+    id: "config.admin_routes.create",
+    label: "Agregar vía de administración",
+    description: "Crear nuevas vías de administración de medicamentos",
+    category: "Configuración",
+  },
+  {
+    id: "config.admin_routes.edit",
+    label: "Editar vía de administración",
+    description: "Modificar vías de administración",
+    category: "Configuración",
+  },
+  {
+    id: "config.admin_routes.delete",
+    label: "Eliminar vía de administración",
+    description: "Eliminar vías de administración",
+    category: "Configuración",
+  },
 ];

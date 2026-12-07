@@ -143,6 +143,10 @@ const PERMISSION_GROUPS = [
       {
         title: "Configuración: Tipos de Documento",
         perms: ["config.document_types.create", "config.document_types.edit", "config.document_types.delete"]
+      },
+      {
+        title: "Configuración: Vías de Administración",
+        perms: ["config.admin_routes.create", "config.admin_routes.edit", "config.admin_routes.delete"]
       }
     ]
   }
