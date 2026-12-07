@@ -58,6 +58,9 @@ const CONFIG_PERMS = [
   "config.document_types.create",
   "config.document_types.edit",
   "config.document_types.delete",
+  "config.admin_routes.create",
+  "config.admin_routes.edit",
+  "config.admin_routes.delete",
 ];
 
 const APPOINTMENT_ACCESS_PERMS = [

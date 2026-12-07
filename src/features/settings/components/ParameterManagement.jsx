@@ -6,12 +6,21 @@ import {
   fetchDocumentTypes, createTipoDocumento, updateTipoDocumento, deleteTipoDocumento,
   fetchPaymentMethods, createMetodoPago, updateMetodoPago, deleteMetodoPago,
   fetchServiceCategories, createCategoriaServicio, updateCategoriaServicio, deleteCategoriaServicio,
+  fetchAdminRoutes, createViaAdministracion, updateViaAdministracion, deleteViaAdministracion,
 } from "../services/parameterService";
+
+const ACTIONS = {
+  serviceCategories: { create: createCategoriaServicio, update: updateCategoriaServicio, remove: deleteCategoriaServicio },
+  paymentMethods: { create: createMetodoPago, update: updateMetodoPago, remove: deleteMetodoPago },
+  documentTypes: { create: createTipoDocumento, update: updateTipoDocumento, remove: deleteTipoDocumento },
+  adminRoutes: { create: createViaAdministracion, update: updateViaAdministracion, remove: deleteViaAdministracion },
+};
 
 const TABS = [
   { id: "categories", label: "Categorías de Servicio", type: "serviceCategories" },
   { id: "payments",   label: "Métodos de Pago",        type: "paymentMethods"    },
   { id: "documents",  label: "Tipos de Documento",     type: "documentTypes"     },
+  { id: "routes",     label: "Vías de Administración", type: "adminRoutes"       },
 ];
 
 const ParameterManagement = ({ user }) => {
@@ -24,11 +33,12 @@ const ParameterManagement = ({ user }) => {
   const canManageParameters = isAdmin || userPerms.some((perm) => (
     perm.startsWith("config.service_categories.") ||
     perm.startsWith("config.payment_methods.") ||
-    perm.startsWith("config.document_types.")
+    perm.startsWith("config.document_types.") ||
+    perm.startsWith("config.admin_routes.")
   ));
 
   const [activeTab, setActiveTab]   = useState("categories");
-  const [data, setData]             = useState({ serviceCategories: [], paymentMethods: [], documentTypes: [] });
+  const [data, setData]             = useState({ serviceCategories: [], paymentMethods: [], documentTypes: [], adminRoutes: [] });
   const [loading, setLoading]       = useState(true);
   const [showModal, setShowModal]   = useState(false);
   const [modalMode, setModalMode]   = useState("add");
@@ -46,14 +56,15 @@ const ParameterManagement = ({ user }) => {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [cats, payments, docs] = await Promise.all([
+      const [cats, payments, docs, routes] = await Promise.all([
         fetchServiceCategories(),
         fetchPaymentMethods(),
         fetchDocumentTypes(),
+        fetchAdminRoutes(),
       ]);
-      setData({ serviceCategories: cats, paymentMethods: payments, documentTypes: docs });
+      setData({ serviceCategories: cats, paymentMethods: payments, documentTypes: docs, adminRoutes: routes });
     } catch {
-      setData({ serviceCategories: [], paymentMethods: [], documentTypes: [] });
+      setData({ serviceCategories: [], paymentMethods: [], documentTypes: [], adminRoutes: [] });
     }
     finally { setLoading(false); }
   }, []);
@@ -119,14 +130,10 @@ const ParameterManagement = ({ user }) => {
     setSaving(true);
     try {
       if (modalMode === "add") {
-        if (currentType === "serviceCategories") await createCategoriaServicio(inputValue.trim());
-        else if (currentType === "paymentMethods") await createMetodoPago(inputValue.trim());
-        else await createTipoDocumento(inputValue.trim());
+        await ACTIONS[currentType].create(inputValue.trim());
         setNotification({ message: "Parámetro creado correctamente", type: "success" });
       } else {
-        if (currentType === "serviceCategories") await updateCategoriaServicio(editingItem.id, inputValue.trim());
-        else if (currentType === "paymentMethods") await updateMetodoPago(editingItem.id, inputValue.trim());
-        else await updateTipoDocumento(editingItem.id, inputValue.trim());
+        await ACTIONS[currentType].update(editingItem.id, inputValue.trim());
         setNotification({ message: "Parámetro actualizado correctamente", type: "success" });
       }
       await loadAll();
@@ -152,9 +159,7 @@ const ParameterManagement = ({ user }) => {
       message: `¿Eliminar "${item.value}"? Esta acción no se puede deshacer.`,
       onConfirm: async () => {
         try {
-          if (type === "serviceCategories") await deleteCategoriaServicio(item.id);
-          else if (type === "paymentMethods") await deleteMetodoPago(item.id);
-          else await deleteTipoDocumento(item.id);
+          await ACTIONS[type].remove(item.id);
           setNotification({ message: "Parámetro eliminado correctamente", type: "success" });
           await loadAll();
         } catch (err) {
@@ -236,6 +241,11 @@ const ParameterManagement = ({ user }) => {
       create: "config.document_types.create",
       edit: "config.document_types.edit",
       delete: "config.document_types.delete",
+    },
+    adminRoutes: {
+      create: "config.admin_routes.create",
+      edit: "config.admin_routes.edit",
+      delete: "config.admin_routes.delete",
     },
   };
 
