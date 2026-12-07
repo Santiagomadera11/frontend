@@ -8,6 +8,7 @@ import { buildShiftsReport } from "./utils/shiftsReport";
 import { exportExcelReport } from "/src/shared/reports/excelReport";
 import { exportPdfReport } from "/src/shared/reports/pdfReport";
 import { CloseShiftModal } from "../../sales/components/CloseShiftModal";
+import { balanceFromTurn } from "../../sales/utils/shiftBalance";
 import { Pagination } from "/src/shared/ui/Pagination";
 
 const ITEMS_PER_PAGE = 10;
@@ -157,7 +158,7 @@ export const ShiftHistoryReportsPage = () => {
           <table className="w-full text-left border-collapse">
             <thead className={`${theme.thead} text-white`}>
               <tr>
-                {["ID", "Usuario", "Fecha Apertura", "Cierre", "Monto Base", "Ventas", "Gastos", "Saldo", "Estado"].concat(isAdmin ? ["Acciones"] : []).map(h => (
+                {["ID", "Usuario", "Fecha Apertura", "Cierre", "Monto Base", "Ventas", "Gastos", "Efectivo esperado", "Estado"].concat(isAdmin ? ["Acciones"] : []).map(h => (
                   h === "Fecha Apertura" ? (
                     <th key={h} className={`py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wide cursor-pointer ${theme.theadHover} transition-colors`}>
                       <button onClick={() => { setSortOrder(s => s === "desc" ? "asc" : "desc"); setPage(1); }} className="flex items-center gap-1">
@@ -177,7 +178,7 @@ export const ShiftHistoryReportsPage = () => {
                 <tr><td colSpan={isAdmin ? 10 : 9} className="py-8 text-center text-gray-400 text-sm">No hay turnos en el período</td></tr>
               ) : (
                 pageShifts.map((t, idx) => {
-                  const saldo = (t.montoBase || 0) + (t.totalVentas || 0) - (t.totalGastos || 0);
+                  const cuadre = balanceFromTurn(t);
                   const activo = t.estado === "activo";
                   return (
                     <tr key={t.id} className={`hover:bg-gray-50 transition-colors ${activo ? "bg-emerald-50/50 border-l-4 border-l-emerald-500" : ""}`}>
@@ -192,9 +193,14 @@ export const ShiftHistoryReportsPage = () => {
                         ) : formatTime(t.fechaCierre)}
                       </td>
                       <td className="py-2 px-3 text-xs font-semibold text-gray-700">{fmt(t.montoBase)}</td>
-                      <td className="py-2 px-3 text-xs font-semibold text-emerald-600">{fmt(t.totalVentas)}</td>
+                      <td className="py-2 px-3 text-xs font-semibold text-emerald-600 whitespace-nowrap">
+                        {fmt(t.totalVentas)}
+                        {cuadre.ventasTransferencias > 0 && (
+                          <div className="text-[10px] font-normal text-gray-400">{fmt(cuadre.ventasTransferencias)} transf.</div>
+                        )}
+                      </td>
                       <td className="py-2 px-3 text-xs font-semibold text-red-600">{fmt(t.totalGastos)}</td>
-                      <td className="py-2 px-3 text-xs font-bold text-indigo-600">{fmt(saldo)}</td>
+                      <td className="py-2 px-3 text-xs font-bold text-indigo-600">{fmt(cuadre.efectivoEsperado)}</td>
                       <td className="py-2 px-3 text-xs">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activo ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-600"}`}>
                           {activo ? "ACTIVO" : "CERRADO"}
@@ -240,21 +246,51 @@ export const ShiftHistoryReportsPage = () => {
             </div>
 
             <div className="p-5 space-y-4 overflow-y-auto">
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { label: "Monto Base", value: fmt(selectedShift.montoBase), color: "text-gray-800" },
-                  { label: "Total Ventas", value: fmt(selectedShift.totalVentas), color: "text-emerald-600" },
-                  { label: "Total Gastos", value: fmt(selectedShift.totalGastos), color: "text-red-600" },
-                  { label: "Saldo Esperado", value: fmt((selectedShift.montoBase || 0) + (selectedShift.totalVentas || 0) - (selectedShift.totalGastos || 0)), color: "text-indigo-600" },
-                  { label: "Diferencia", value: fmt(selectedShift.diferencia), color: selectedShift.diferencia >= 0 ? "text-emerald-600" : "text-red-600" },
-                  { label: "Ventas", value: selectedShift.resumenVentas + " ventas", color: "text-blue-600" },
-                ].map(({ label, value, color }) => (
-                  <div key={label} className="p-3 rounded-lg border border-gray-100">
-                    <p className="text-[10px] font-semibold uppercase text-gray-400 tracking-wide">{label}</p>
-                    <p className={`text-base font-bold mt-0.5 ${color}`}>{value}</p>
-                  </div>
-                ))}
-              </div>
+              {(() => {
+                const c = balanceFromTurn(selectedShift);
+                const cerrado = selectedShift.estado !== "activo";
+                const diffTone = (d) => (d == null ? "text-gray-400" : Math.round(d) === 0 ? "text-emerald-600" : d < 0 ? "text-red-600" : "text-amber-600");
+                const diffText = (d) => (d == null ? "-" : Math.round(d) === 0 ? "Cuadra" : `${d < 0 ? "Faltan" : "Sobran"} ${fmt(Math.abs(d))}`);
+                const metodos = c.ventasPorMetodo.filter((m) => !/efectivo/i.test(m.metodo));
+                const Fila = ({ label, value, className = "text-gray-800" }) => (
+                  <div className="flex justify-between gap-2 text-xs py-0.5"><span className="text-gray-500">{label}</span><span className={`font-semibold ${className}`}>{value}</span></div>
+                );
+                return (
+                  <>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { label: "Ventas", value: fmt(c.totalVentas), color: "text-emerald-600" },
+                        { label: "Gastos", value: fmt(c.totalGastos), color: "text-red-600" },
+                        { label: "N.º de ventas", value: selectedShift.resumenVentas, color: "text-blue-600" },
+                      ].map(({ label, value, color }) => (
+                        <div key={label} className="p-2.5 rounded-lg border border-gray-100">
+                          <p className="text-[10px] font-semibold uppercase text-gray-400 tracking-wide">{label}</p>
+                          <p className={`text-sm font-bold mt-0.5 ${color}`}>{value}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div className="p-3 rounded-lg border border-gray-100">
+                        <p className="text-[10px] font-semibold uppercase text-gray-400 tracking-wide mb-1.5">Efectivo</p>
+                        <Fila label="Base" value={fmt(c.montoBase)} />
+                        <Fila label="Ventas en efectivo" value={fmt(c.ventasEfectivo)} className="text-emerald-600" />
+                        <Fila label="Gastos" value={`-${fmt(c.totalGastos)}`} className="text-red-600" />
+                        <Fila label="Debía haber" value={fmt(c.efectivoEsperado)} className="text-indigo-600" />
+                        {cerrado && <Fila label="Contado" value={selectedShift.montoFinal == null ? "-" : fmt(selectedShift.montoFinal)} />}
+                        {cerrado && <Fila label="Resultado" value={diffText(selectedShift.diferencia)} className={diffTone(selectedShift.diferencia)} />}
+                      </div>
+                      <div className="p-3 rounded-lg border border-gray-100">
+                        <p className="text-[10px] font-semibold uppercase text-gray-400 tracking-wide mb-1.5">Transferencias</p>
+                        {metodos.length === 0 && <p className="text-xs text-gray-400 py-0.5">Sin ventas por transferencia</p>}
+                        {metodos.map((m) => <Fila key={m.metodo} label={`${m.metodo} (${m.cantidad})`} value={fmt(m.total)} />)}
+                        <Fila label="Debía llegar" value={fmt(c.ventasTransferencias)} className="text-indigo-600" />
+                        {cerrado && selectedShift.montoTransferencias != null && <Fila label="Recibido" value={fmt(selectedShift.montoTransferencias)} />}
+                        {cerrado && selectedShift.montoTransferencias != null && <Fila label="Resultado" value={diffText(selectedShift.diferenciaTransferencias)} className={diffTone(selectedShift.diferenciaTransferencias)} />}
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
               {selectedShift.notas && (
                 <div className="p-3 rounded-lg border border-amber-200 bg-amber-50">
                   <p className="text-[10px] font-semibold uppercase text-amber-700 tracking-wide">Notas</p>

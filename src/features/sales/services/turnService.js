@@ -1,4 +1,5 @@
 import { apiClient } from "../../../shared/utils/apiClient";
+import { balanceFromTurn } from "../utils/shiftBalance";
 
 const ENDPOINT = "Turno";
 
@@ -23,6 +24,7 @@ export const turnService = {
     const res = await apiClient.post(`${ENDPOINT}/cerrar`, {
       id: turno.id,
       montoFinal: closureData.montoFinal || 0,
+      montoTransferencias: closureData.montoTransferencias ?? null,
       notas: closureData.notas || null,
     });
 
@@ -70,13 +72,7 @@ export const turnService = {
 
   calculateExpectedBalance: async () => {
     const turno = await turnService.getActiveTurn();
-    if (!turno) return { saldoEsperado: 0, montoBase: 0, totalVentas: 0, totalGastos: 0 };
-    return {
-      montoBase: turno.montoBase,
-      totalVentas: turno.totalVentas,
-      totalGastos: turno.totalGastos,
-      saldoEsperado: turno.montoBase + turno.totalVentas - turno.totalGastos,
-    };
+    return balanceFromTurn(turno);
   },
 
   recordSale: () => {},
