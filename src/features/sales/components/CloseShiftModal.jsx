@@ -1,7 +1,37 @@
 import { nowColombia } from "/src/shared/utils/dateUtils";
 import React, { useState, useEffect } from "react";
-import { AlertCircle, DollarSign, TrendingUp, TrendingDown, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, DollarSign, Banknote, Smartphone, X } from "lucide-react";
 import { turnService } from "../services/turnService";
+import { balanceFromTurn } from "../utils/shiftBalance";
+
+const fmtNum = (v) => Math.round(Number(v || 0)).toLocaleString("es-CO");
+
+const parseAmount = (v) => (v === "" ? null : Number(v));
+
+const DiffCard = ({ label, esperado, contado }) => {
+  if (contado === null || Number.isNaN(contado)) return null;
+  const diferencia = Math.round(contado - esperado);
+  const cuadra = diferencia === 0;
+  const falta = diferencia < 0;
+  const tone = cuadra ? "emerald" : falta ? "red" : "amber";
+  const styles = {
+    emerald: "bg-emerald-50 border-emerald-200 text-emerald-800",
+    red: "bg-red-50 border-red-200 text-red-800",
+    amber: "bg-amber-50 border-amber-200 text-amber-800",
+  }[tone];
+  const Icon = cuadra ? CheckCircle2 : AlertCircle;
+  return (
+    <div className={`px-3 py-2 rounded-lg border flex items-start gap-2 ${styles}`}>
+      <Icon size={16} className="flex-shrink-0 mt-0.5" />
+      <div className="min-w-0">
+        <p className="text-xs font-bold">
+          {label}: {cuadra ? "cuadra" : `${falta ? "faltan" : "sobran"} $${fmtNum(Math.abs(diferencia))}`}
+        </p>
+        <p className="text-[11px] opacity-80">Debe haber ${fmtNum(esperado)} · Contado ${fmtNum(contado)}</p>
+      </div>
+    </div>
+  );
+};
 
 export const CloseShiftModal = ({
   isOpen,
@@ -13,57 +43,56 @@ export const CloseShiftModal = ({
   isAdminForcedClose = false,
 }) => {
   const [efectivoFisico, setEfectivoFisico] = useState("");
+  const [transferencias, setTransferencias] = useState("");
   const [notas, setNotas] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [balance, setBalance] = useState({
-    montoBase: 0, totalVentas: 0, totalGastos: 0, saldoEsperado: 0,
-  });
+  const [balance, setBalance] = useState(balanceFromTurn(null));
 
   useEffect(() => {
     if (!isOpen) return;
     setEfectivoFisico("");
+    setTransferencias("");
     setError("");
 
     if (isAdminForcedClose && turnData) {
-      setBalance({
-        montoBase: turnData.montoBase || 0,
-        totalVentas: turnData.totalVentas || 0,
-        totalGastos: turnData.totalGastos || 0,
-        saldoEsperado: (turnData.montoBase || 0) + (turnData.totalVentas || 0) - (turnData.totalGastos || 0),
-      });
+      setBalance(balanceFromTurn(turnData));
       setNotas("Cerrado por el Administrador");
     } else {
-      turnService.calculateExpectedBalance().then(b => setBalance(b)).catch(() => {});
+      turnService.calculateExpectedBalance().then((b) => setBalance(b)).catch(() => {});
       setNotas("");
     }
   }, [isOpen, isAdminForcedClose, turnData]);
+
+  const hayTransferencias = balance.ventasTransferencias > 0;
+  const efectivo = parseAmount(efectivoFisico);
+  const transf = hayTransferencias ? parseAmount(transferencias) : 0;
+
+  const reset = () => { setEfectivoFisico(""); setTransferencias(""); setNotas(""); setError(""); };
 
   const handleCloseTurn = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!efectivoFisico) { setError("Ingresa el efectivo físico en caja"); return; }
-    const amount = parseFloat(efectivoFisico);
-    if (isNaN(amount) || amount < 0) { setError("Ingresa un monto válido"); return; }
+    if (efectivo === null) { setError("Escribe el efectivo que contaste en la caja"); return; }
+    if (Number.isNaN(efectivo) || efectivo < 0) { setError("El efectivo debe ser un monto válido"); return; }
+    if (hayTransferencias && transf === null) { setError("Escribe el total que llegó por transferencias"); return; }
+    if (Number.isNaN(transf) || transf < 0) { setError("Las transferencias deben ser un monto válido"); return; }
 
     try {
       setLoading(true);
-      const diferencia = amount - balance.saldoEsperado;
       let finalNotas = notas || "";
       if (isAdminForcedClose && !finalNotas.includes("Cerrado por el Administrador"))
         finalNotas = "Cerrado por el Administrador";
 
       const closedTurn = await turnService.closeTurn({
-        montoFinal: amount,
-        diferencia,
+        montoFinal: efectivo,
+        montoTransferencias: transf,
         notas: finalNotas,
       });
 
-      setEfectivoFisico("");
-      setNotas("");
-      setError("");
-      if (onShiftClosed) onShiftClosed({ ...closedTurn, diferencia });
+      reset();
+      if (onShiftClosed) onShiftClosed(closedTurn);
     } catch (err) {
       setError(err?.response?.data?.message || err.message || "Error al cerrar turno");
     } finally {
@@ -73,91 +102,110 @@ export const CloseShiftModal = ({
 
   if (!isOpen) return null;
 
-  const diferencia = parseFloat(efectivoFisico || 0) - balance.saldoEsperado;
-  const diferenciaBuena = diferencia === 0;
-  const diferenciaNegativa = diferencia < 0;
-
-  const fmtNum = (v) => Number(v || 0).toLocaleString("es-CO");
+  const totalEsperado = balance.efectivoEsperado + balance.ventasTransferencias;
+  const metodosTransf = balance.ventasPorMetodo.filter((m) => !/efectivo/i.test(m.metodo));
+  const inputCls = "w-full pl-7 pr-3 py-2.5 bg-gray-50 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-red-400 focus:bg-white text-gray-900 font-semibold";
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl shadow-2xl p-4 max-w-md w-full mx-2 border border-gray-200 max-h-[80vh] overflow-auto no-scrollbar">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-2">
+      <div className="bg-white rounded-2xl shadow-2xl p-4 sm:p-5 max-w-lg w-full border border-gray-200 max-h-[92vh] overflow-auto no-scrollbar">
 
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className={`${isAdminForcedClose ? "bg-orange-100" : "bg-red-100"} p-3 rounded-lg`}>
-              <DollarSign className={isAdminForcedClose ? "text-orange-600" : "text-red-600"} size={24} />
+            <div className={`${isAdminForcedClose ? "bg-orange-100" : "bg-red-100"} p-2.5 rounded-lg`}>
+              <DollarSign className={isAdminForcedClose ? "text-orange-600" : "text-red-600"} size={22} />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-gray-900">{isAdminForcedClose ? "Cierre Forzado" : "Cerrar Turno"}</h2>
-              <p className="text-xs text-gray-500">{isAdminForcedClose ? "Cierre por Administrador" : "Liquidación de caja"}</p>
+              <h2 className="text-lg font-bold text-gray-900">{isAdminForcedClose ? "Cierre Forzado" : "Cerrar Turno"}</h2>
+              <p className="text-xs text-gray-500">
+                {userData?.userName || user?.nombre || "Usuario"} · {nowColombia().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })}
+              </p>
             </div>
           </div>
-          <button onClick={() => { setEfectivoFisico(""); setNotas(""); setError(""); if (onCancel) onCancel(); }}
-            className="text-gray-400 hover:text-gray-600 p-1 hover:bg-gray-100 rounded-lg">
-            <X size={24} />
+          <button onClick={() => { reset(); if (onCancel) onCancel(); }}
+            className="text-gray-400 hover:text-gray-600 p-1 hover:bg-gray-100 rounded-lg" aria-label="Cerrar">
+            <X size={22} />
           </button>
         </div>
 
-        <div className={`${isAdminForcedClose ? "bg-orange-50 border-orange-200" : "bg-gray-50"} p-4 rounded-lg mb-6 border border-gray-100`}>
-          <p className="text-xs text-gray-600 font-medium mb-1">{isAdminForcedClose ? "Cerrando caja de" : "Usuario"}</p>
-          <p className="text-sm font-bold text-gray-800">{userData?.userName || user?.nombre || "Usuario"}</p>
-          <p className="text-xs text-gray-500">Hora: {nowColombia().toLocaleTimeString()}</p>
-        </div>
-
-        <div className="space-y-3 mb-6 pb-6 border-b border-gray-200">
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-600 flex items-center gap-1.5"><DollarSign size={16} className="text-blue-600" /> Monto Base</span>
-            <span className="font-bold text-gray-900">${fmtNum(balance.montoBase)}</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-600 flex items-center gap-1.5"><TrendingUp size={16} className="text-emerald-600" /> Ventas Totales</span>
-            <span className="font-bold text-emerald-600">+${fmtNum(balance.totalVentas)}</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-600 flex items-center gap-1.5"><TrendingDown size={16} className="text-amber-600" /> Gastos Totales</span>
-            <span className="font-bold text-amber-600">-${fmtNum(balance.totalGastos)}</span>
-          </div>
-          <div className="flex justify-between items-center pt-2">
-            <span className="text-sm font-semibold text-gray-700">Saldo Esperado</span>
-            <span className="font-bold text-lg text-gray-900">${fmtNum(balance.saldoEsperado)}</span>
-          </div>
-        </div>
-
-        <form onSubmit={handleCloseTurn} className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Efectivo Físico en Caja</label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">$</span>
-              <input type="number" value={efectivoFisico} onChange={e => setEfectivoFisico(e.target.value)}
-                placeholder="0" step="0.01" min="0"
-                className="w-full pl-8 pr-4 py-2.5 bg-gray-50 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-red-400 focus:bg-white text-gray-900 font-semibold"
-                disabled={loading} />
+        <div className={`grid gap-3 mb-4 ${hayTransferencias ? "sm:grid-cols-2" : ""}`}>
+          <div className="rounded-xl border border-gray-200 p-3">
+            <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wide flex items-center gap-1.5 mb-2">
+              <Banknote size={14} className="text-emerald-600" /> Efectivo
+            </p>
+            <div className="space-y-1 text-xs">
+              <div className="flex justify-between"><span className="text-gray-500">Base</span><span className="font-semibold">${fmtNum(balance.montoBase)}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Ventas en efectivo</span><span className="font-semibold text-emerald-600">+${fmtNum(balance.ventasEfectivo)}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Gastos</span><span className="font-semibold text-amber-600">-${fmtNum(balance.totalGastos)}</span></div>
+            </div>
+            <div className="flex justify-between items-baseline mt-2 pt-2 border-t border-gray-100">
+              <span className="text-xs font-semibold text-gray-700">Debe haber</span>
+              <span className="text-base font-bold text-gray-900">${fmtNum(balance.efectivoEsperado)}</span>
             </div>
           </div>
 
-          {efectivoFisico && (
-            <div className={`p-4 rounded-lg border-2 flex items-start gap-3 ${
-              diferenciaBuena ? "bg-emerald-50 border-emerald-200" : diferenciaNegativa ? "bg-red-50 border-red-200" : "bg-yellow-50 border-yellow-200"
-            }`}>
-              <AlertCircle size={18} className={`flex-shrink-0 mt-0.5 ${diferenciaBuena ? "text-emerald-600" : diferenciaNegativa ? "text-red-600" : "text-yellow-600"}`} />
-              <div>
-                <p className={`text-xs font-bold ${diferenciaBuena ? "text-emerald-800" : diferenciaNegativa ? "text-red-800" : "text-yellow-800"}`}>
-                  {diferenciaBuena ? "✓ Caja Cuadrada" : `Diferencia de ${diferenciaNegativa ? "falta" : "sobrante"}: $${fmtNum(Math.abs(diferencia))}`}
-                </p>
-                <p className={`text-[10px] ${diferenciaBuena ? "text-emerald-700" : diferenciaNegativa ? "text-red-700" : "text-yellow-700"}`}>
-                  Esperado: ${fmtNum(balance.saldoEsperado)} | Físico: ${fmtNum(parseFloat(efectivoFisico || 0))}
-                </p>
+          {hayTransferencias && (
+            <div className="rounded-xl border border-gray-200 p-3">
+              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wide flex items-center gap-1.5 mb-2">
+                <Smartphone size={14} className="text-blue-600" /> Transferencias
+              </p>
+              <div className="space-y-1 text-xs">
+                {metodosTransf.map((m) => (
+                  <div key={m.metodo} className="flex justify-between gap-2">
+                    <span className="text-gray-500 truncate">{m.metodo} <span className="text-gray-400">({m.cantidad})</span></span>
+                    <span className="font-semibold">${fmtNum(m.total)}</span>
+                  </div>
+                ))}
               </div>
+              <div className="flex justify-between items-baseline mt-2 pt-2 border-t border-gray-100">
+                <span className="text-xs font-semibold text-gray-700">Debe haber</span>
+                <span className="text-base font-bold text-gray-900">${fmtNum(balance.ventasTransferencias)}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <form onSubmit={handleCloseTurn} className="space-y-3">
+          <div className={`grid gap-3 ${hayTransferencias ? "sm:grid-cols-2" : ""}`}>
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Efectivo contado en caja</label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">$</span>
+                <input type="number" value={efectivoFisico} onChange={(e) => setEfectivoFisico(e.target.value)}
+                  placeholder="0" step="1" min="0" inputMode="numeric" className={inputCls} disabled={loading} />
+              </div>
+            </div>
+            {hayTransferencias && (
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Total recibido en transferencias</label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">$</span>
+                  <input type="number" value={transferencias} onChange={(e) => setTransferencias(e.target.value)}
+                    placeholder="0" step="1" min="0" inputMode="numeric" className={inputCls} disabled={loading} />
+                </div>
+                <p className="text-[10px] text-gray-400 mt-1">Suma lo que muestran Nequi, Daviplata, el banco y el datáfono.</p>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <DiffCard label="Efectivo" esperado={balance.efectivoEsperado} contado={efectivo} />
+            {hayTransferencias && <DiffCard label="Transferencias" esperado={balance.ventasTransferencias} contado={transf} />}
+          </div>
+
+          {efectivo !== null && (!hayTransferencias || transf !== null) && (
+            <div className="flex justify-between items-center px-3 py-2 rounded-lg bg-gray-50 border border-gray-100 text-xs">
+              <span className="text-gray-600">Total del turno</span>
+              <span className="font-bold text-gray-900">${fmtNum((efectivo || 0) + (transf || 0))} <span className="font-normal text-gray-400">de ${fmtNum(totalEsperado)}</span></span>
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Notas (Opcional)</label>
-            <textarea value={notas} onChange={e => setNotas(e.target.value)}
+            <label className="block text-xs font-semibold text-gray-700 mb-1">Notas (opcional)</label>
+            <textarea value={notas} onChange={(e) => setNotas(e.target.value)}
               placeholder="Ej: Hubo un cliente con cambio..."
               rows="2"
-              className="w-full px-4 py-2 bg-gray-50 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-red-400 text-gray-900 text-sm resize-none"
+              className="w-full px-3 py-2 bg-gray-50 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-red-400 text-gray-900 text-sm resize-none"
               disabled={loading} />
           </div>
 
@@ -176,9 +224,7 @@ export const CloseShiftModal = ({
           </button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-gray-200">
-          <p className="text-xs text-gray-500 text-center">📌 El cierre será guardado en el historial.</p>
-        </div>
+        <p className="text-[11px] text-gray-400 text-center mt-3">El cierre queda guardado en el historial de turnos.</p>
       </div>
     </div>
   );
