@@ -157,7 +157,8 @@ const Sidebar = ({ onClose, onShowLogoutModal }) => {
         {has("system.roles", "config.service_categories.create", "config.service_categories.edit",
               "config.service_categories.delete", "config.payment_methods.create", "config.payment_methods.edit",
               "config.payment_methods.delete", "config.document_types.create", "config.document_types.edit",
-              "config.document_types.delete") && (
+              "config.document_types.delete", "config.admin_routes.create", "config.admin_routes.edit",
+              "config.admin_routes.delete") && (
           <>
             <div className="pt-3 pb-1 border-t border-gray-700 mt-2">
               <p className="px-3 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Sistema</p>

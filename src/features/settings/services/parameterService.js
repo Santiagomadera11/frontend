@@ -113,6 +113,35 @@ export const deleteCategoriaServicio = async (id) => {
   emitParameterUpdate("serviceCategories");
 };
 
+const DEFAULT_ADMIN_ROUTES = ["Oral", "Inyectable", "Tópica", "Inhalatoria", "Sublingual", "Rectal"]
+  .map((value, i) => ({ id: i + 1, value }));
+
+export const fetchAdminRoutes = async () => {
+  try {
+    const res = await apiClient.get("ViaAdministracion");
+    return res.data.map(v => ({ id: v.id, value: v.nombre }));
+  } catch {
+    return DEFAULT_ADMIN_ROUTES;
+  }
+};
+
+export const createViaAdministracion = async (nombre) => {
+  const res = await apiClient.post("ViaAdministracion", { nombre });
+  emitParameterUpdate("adminRoutes");
+  return res.data;
+};
+
+export const updateViaAdministracion = async (id, nombre) => {
+  const res = await apiClient.put("ViaAdministracion", { id, nombre });
+  emitParameterUpdate("adminRoutes");
+  return res.data;
+};
+
+export const deleteViaAdministracion = async (id) => {
+  await apiClient.delete(`ViaAdministracion/${id}`);
+  emitParameterUpdate("adminRoutes");
+};
+
 export const addParameter = () => {};
 export const updateParameter = () => {};
 export const deleteParameter = () => {};

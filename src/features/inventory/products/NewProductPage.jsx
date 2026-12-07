@@ -6,6 +6,7 @@ import { productService } from "./services/productService";
 import { categoryService } from "../categories/services/categoryService";
 import { brandService } from "../brands/services/brandService";
 import { presentationService } from "../presentations/services/presentationService";
+import { useAdminRoutes, routeOptions } from "../../settings/services/useAdminRoutes";
 
 const NewProductPage = () => {
   const navigate = useNavigate();
@@ -44,6 +45,8 @@ const NewProductPage = () => {
     message: "",
     onConfirm: null,
   });
+
+  const adminRoutes = useAdminRoutes();
 
   useEffect(() => {
     const loadData = async () => {
@@ -504,12 +507,7 @@ const NewProductPage = () => {
                 <select className="w-full text-sm border border-gray-300 rounded px-3 py-2"
                   value={formData.viaAdministracion} onChange={(e) => setFormData({ ...formData, viaAdministracion: e.target.value })}>
                   <option value="">Seleccionar...</option>
-                  <option value="Oral">Oral</option>
-                  <option value="Inyectable">Inyectable</option>
-                  <option value="Tópica">Tópica</option>
-                  <option value="Inhalatoria">Inhalatoria</option>
-                  <option value="Sublingual">Sublingual</option>
-                  <option value="Rectal">Rectal</option>
+                  {routeOptions(adminRoutes, formData.viaAdministracion).map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
               </div>
               <div>

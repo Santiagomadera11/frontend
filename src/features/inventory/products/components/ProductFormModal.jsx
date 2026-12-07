@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { X, Save } from "lucide-react";
+import { useAdminRoutes, routeOptions } from "../../../settings/services/useAdminRoutes";
 
 const emptyForm = {
   nombre: "",
@@ -36,6 +37,7 @@ const ProductModal = ({
 }) => {
 
   const [formData, setFormData] = useState(emptyForm);
+  const adminRoutes = useAdminRoutes();
 
   useEffect(() => {
     if (initialData) {
@@ -183,7 +185,7 @@ const ProductModal = ({
                   <label className="block text-xs font-bold text-gray-700 mb-1">Vía de Administración</label>
                   <select className="w-full text-sm border border-gray-300 rounded px-3 py-2" {...field("viaAdministracion")}>
                     <option value="">Seleccionar...</option>
-                    {["Oral", "Inyectable", "Tópica", "Inhalatoria", "Sublingual", "Rectal"].map(v => <option key={v} value={v}>{v}</option>)}
+                    {routeOptions(adminRoutes, formData.viaAdministracion).map(v => <option key={v} value={v}>{v}</option>)}
                   </select>
                 </div>
                 <div>
